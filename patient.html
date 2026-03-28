@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Passenger Portal — Railway HMS</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ── SOS BUTTON ── */
+    .sos-section {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 40px 20px; gap: 20px;
+    }
+    .sos-ring-outer {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      width: 220px; height: 220px;
+    }
+    .sos-ring-outer::before, .sos-ring-outer::after {
+      content: ''; position: absolute; border-radius: 50%;
+      border: 2px solid var(--railway-red); animation: sos-pulse 2s infinite;
+    }
+    .sos-ring-outer::before { width: 190px; height: 190px; animation-delay: 0s; opacity: 0.6; }
+    .sos-ring-outer::after  { width: 220px; height: 220px; animation-delay: 0.5s; opacity: 0.3; }
+    @keyframes sos-pulse {
+      0%   { transform: scale(0.9); opacity: 0.7; }
+      50%  { transform: scale(1.05); opacity: 0.2; }
+      100% { transform: scale(0.9); opacity: 0.7; }
+    }
+    .sos-btn {
+      width: 160px; height: 160px; border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, #ff4d5e, #c0392b);
+      border: 4px solid rgba(255,255,255,0.15);
+      box-shadow: 0 0 40px rgba(230,57,70,0.7), 0 0 80px rgba(230,57,70,0.3), inset 0 -6px 20px rgba(0,0,0,0.3);
+      cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 6px;
+      transition: all 0.15s ease; z-index: 1; position: relative;
+      font-family: 'Rajdhani', sans-serif;
+    }
+    .sos-btn:hover { transform: scale(1.04); box-shadow: 0 0 60px rgba(230,57,70,0.9), 0 0 100px rgba(230,57,70,0.4); }
+    .sos-btn:active { transform: scale(0.96); }
+    .sos-btn .sos-label { font-size: 36px; font-weight: 800; color: #fff; letter-spacing: 4px; line-height: 1; }
+    .sos-btn .sos-sub   { font-size: 11px; color: rgba(255,255,255,0.8); letter-spacing: 2px; text-transform: uppercase; }
+    .sos-btn .sos-icon  { font-size: 28px; }
+    .sos-desc { text-align: center; color: var(--railway-muted); font-size: 13px; max-width: 280px; line-height: 1.6; }
+    .sos-desc strong { color: var(--railway-red); }
+    .sos-active-alert {
+      background: rgba(230,57,70,0.1); border: 1px solid rgba(230,57,70,0.4);
+      border-radius: 10px; padding: 16px 24px; text-align: center;
+      width: 100%; max-width: 360px; display: none;
+    }
+    .sos-active-alert.visible { display: block; animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .sos-active-alert .sos-eta { font-size: 28px; font-weight: 700; color: var(--railway-red); font-family: 'Share Tech Mono', monospace; }
+    .sos-active-alert .sos-responder { font-size: 13px; color: var(--railway-muted); margin-top: 6px; }
+    .sos-cancel-btn {
+      margin-top: 12px; padding: 8px 20px; background: transparent;
+      border: 1px solid rgba(230,57,70,0.5); border-radius: 6px;
+      color: var(--railway-red); font-size: 12px; cursor: pointer;
+      font-family: 'Rajdhani', sans-serif; letter-spacing: 1px;
+      transition: background 0.2s;
+    }
+    .sos-cancel-btn:hover { background: rgba(230,57,70,0.15); }
+
+    /* ── VITALS CARD (patient-facing) ── */
+    .my-vitals-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px;
+      margin-bottom: 20px;
+    }
+    .vital-tile {
+      background: var(--railway-surface); border: 1px solid var(--railway-border);
+      border-radius: 10px; padding: 16px; text-align: center;
+    }
+    .vital-tile .vt-icon { font-size: 22px; margin-bottom: 6px; }
+    .vital-tile .vt-val  { font-size: 26px; font-weight: 700; font-family: 'Share Tech Mono', monospace; color: var(--railway-blue); }
+    .vital-tile .vt-unit { font-size: 11px; color: var(--railway-muted); margin-top: 2px; }
+    .vital-tile .vt-label { font-size: 12px; color: var(--railway-text-dim); margin-top: 4px; }
+    .vital-tile.warn .vt-val { color: var(--railway-amber); }
+    .vital-tile.danger .vt-val { color: var(--railway-red); }
+    .vital-tile.ok .vt-val { color: var(--railway-green); }
+
+    /* ── FACILITY CARD ── */
+    .facility-card {
+      background: var(--railway-surface); border: 1px solid var(--railway-border);
+      border-radius: 10px; padding: 16px 20px; display: flex; gap: 16px;
+      align-items: flex-start; margin-bottom: 12px; transition: border-color 0.2s;
+    }
+    .facility-card:hover { border-color: var(--railway-blue); }
+    .facility-icon {
+      width: 46px; height: 46px; border-radius: 10px; display: flex;
+      align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+      background: rgba(76,201,240,0.1); border: 1px solid rgba(76,201,240,0.2);
+    }
+    .facility-info { flex: 1; }
+    .facility-name { font-weight: 600; font-size: 14px; margin-bottom: 3px; }
+    .facility-meta { font-size: 12px; color: var(--railway-muted); margin-bottom: 6px; }
+    .facility-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .fac-btn {
+      padding: 5px 12px; border-radius: 5px; font-size: 11px; cursor: pointer;
+      border: 1px solid var(--railway-border); background: transparent;
+      color: var(--railway-text); font-family: 'Rajdhani', sans-serif;
+      letter-spacing: 0.5px; transition: all 0.2s;
+    }
+    .fac-btn.primary { background: rgba(76,201,240,0.15); border-color: rgba(76,201,240,0.4); color: var(--railway-blue); }
+    .fac-btn:hover { background: rgba(255,255,255,0.08); }
+    .dist-badge {
+      font-size: 11px; font-family: 'Share Tech Mono', monospace;
+      color: var(--railway-green); background: rgba(46,196,182,0.1);
+      border: 1px solid rgba(46,196,182,0.25); border-radius: 4px;
+      padding: 2px 7px; display: inline-block;
+    }
+
+    /* ── PRESCRIPTION CARD ── */
+    .rx-card {
+      background: var(--railway-surface); border: 1px solid var(--railway-border);
+      border-radius: 10px; padding: 16px 20px; margin-bottom: 12px;
+    }
+    .rx-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .rx-id { font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--railway-blue); }
+    .rx-date { font-size: 11px; color: var(--railway-muted); }
+    .rx-doctor { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .rx-meds { list-style: none; padding: 0; margin: 0; }
+    .rx-meds li {
+      display: flex; align-items: center; gap: 8px; padding: 6px 0;
+      border-bottom: 1px solid var(--railway-border); font-size: 13px;
+    }
+    .rx-meds li:last-child { border-bottom: none; }
+    .rx-meds li::before { content: '💊'; font-size: 14px; }
+    .rx-dosage { margin-left: auto; font-size: 11px; color: var(--railway-muted);
+      font-family: 'Share Tech Mono', monospace; }
+    .rx-note { margin-top: 10px; font-size: 12px; color: var(--railway-muted);
+      background: rgba(76,201,240,0.05); border-left: 2px solid var(--railway-blue);
+      padding: 6px 10px; border-radius: 0 4px 4px 0; }
+
+    /* ── HISTORY TIMELINE ── */
+    .history-timeline { position: relative; padding-left: 28px; }
+    .history-timeline::before {
+      content: ''; position: absolute; left: 10px; top: 0; bottom: 0;
+      width: 2px; background: var(--railway-border);
+    }
+    .ht-item { position: relative; margin-bottom: 20px; }
+    .ht-dot {
+      position: absolute; left: -22px; top: 4px;
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--railway-blue); border: 2px solid var(--railway-dark);
+    }
+    .ht-dot.red { background: var(--railway-red); }
+    .ht-dot.green { background: var(--railway-green); }
+    .ht-dot.amber { background: var(--railway-amber); }
+    .ht-date { font-size: 11px; color: var(--railway-muted); font-family: 'Share Tech Mono', monospace; margin-bottom: 3px; }
+    .ht-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+    .ht-detail { font-size: 12px; color: var(--railway-text-dim); }
+
+    /* ── REQUEST ASSISTANCE ── */
+    .assist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .assist-tile {
+      background: var(--railway-surface); border: 1px solid var(--railway-border);
+      border-radius: 10px; padding: 20px 12px; text-align: center; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .assist-tile:hover { border-color: var(--railway-blue); background: rgba(76,201,240,0.05); transform: translateY(-2px); }
+    .assist-tile .at-icon { font-size: 28px; margin-bottom: 8px; }
+    .assist-tile .at-label { font-size: 12px; font-weight: 600; letter-spacing: 0.5px; }
+
+    /* ── HEALTH CARD ── */
+    .health-id-card {
+      background: linear-gradient(135deg, #0d1b2a 0%, #1a2744 50%, #0a1628 100%);
+      border: 1px solid rgba(76,201,240,0.3);
+      border-radius: 16px; padding: 24px; position: relative; overflow: hidden;
+      max-width: 380px; margin-bottom: 20px;
+    }
+    .health-id-card::before {
+      content: '🚆'; position: absolute; right: 20px; top: 50%;
+      transform: translateY(-50%); font-size: 80px; opacity: 0.08;
+    }
+    .hic-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+    .hic-logo { font-size: 10px; letter-spacing: 2px; color: var(--railway-blue); text-transform: uppercase; font-family: 'Share Tech Mono', monospace; }
+    .hic-type { font-size: 10px; color: var(--railway-amber); background: rgba(244,162,97,0.1); border: 1px solid rgba(244,162,97,0.25); border-radius: 3px; padding: 2px 6px; }
+    .hic-name { font-size: 22px; font-weight: 700; font-family: 'Rajdhani', sans-serif; margin-bottom: 4px; }
+    .hic-id { font-family: 'Share Tech Mono', monospace; font-size: 13px; color: var(--railway-blue); margin-bottom: 12px; }
+    .hic-details { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hic-field { }
+    .hic-field-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--railway-muted); margin-bottom: 2px; }
+    .hic-field-value { font-size: 13px; font-weight: 600; }
+    .hic-qr { position: absolute; right: 24px; bottom: 24px; width: 50px; height: 50px;
+      background: rgba(76,201,240,0.1); border: 1px solid rgba(76,201,240,0.3);
+      border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🚆</div>
+      <div class="logo-text">Railway HMS<span>Passenger Portal</span></div>
+    </div>
+    <div class="sidebar-role-badge">PASSENGER / PATIENT</div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Emergency</div>
+      <a class="nav-item active" href="#" onclick="showSection('sos')"><span class="nav-icon">🆘</span> SOS Emergency</a>
+      <a class="nav-item" href="#" onclick="showSection('assistance')"><span class="nav-icon">🙋</span> Request Assistance</a>
+      <a class="nav-item" href="#" onclick="showSection('facilities')"><span class="nav-icon">🏥</span> Nearby Facilities</a>
+      <div class="nav-section-label">My Health</div>
+      <a class="nav-item" href="#" onclick="showSection('vitals')"><span class="nav-icon">❤️</span> My Vitals</a>
+      <a class="nav-item" href="#" onclick="showSection('prescriptions')"><span class="nav-icon">💊</span> Prescriptions <span class="nav-badge">2</span></a>
+      <a class="nav-item" href="#" onclick="showSection('history')"><span class="nav-icon">📋</span> Health History</a>
+      <a class="nav-item" href="#" onclick="showSection('card')"><span class="nav-icon">🪪</span> Health Card</a>
+      <div class="nav-section-label">Account</div>
+      <a class="nav-item" href="#" onclick="showSection('profile')"><span class="nav-icon">👤</span> My Profile</a>
+      <a class="nav-item" href="index.html"><span class="nav-icon">🔓</span> Logout</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar" style="background:linear-gradient(135deg,#4cc9f0,#7209b7)">AP</div>
+        <div class="user-info">
+          <div class="user-name">Arjun Patel</div>
+          <div class="user-role">PASS-0042 · Train 12301</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    <div class="topbar">
+      <div class="topbar-title" id="topbarTitle">🆘 <span>SOS Emergency</span></div>
+      <div class="topbar-actions">
+        <div class="live-indicator"><div class="live-dot"></div>CONNECTED</div>
+        <div class="btn-icon" onclick="showToast('No new alerts','info')">🔔</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--railway-blue)" id="liveClock">--:--:--</div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════ SOS ═══════════════════════ -->
+    <section class="content-section active" id="section-sos">
+      <div class="sos-section">
+        <div style="text-align:center;margin-bottom:10px;">
+          <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--railway-muted);font-family:'Share Tech Mono',monospace;">Emergency Assistance</div>
+          <div style="font-size:20px;font-weight:700;font-family:'Rajdhani',sans-serif;margin-top:4px;">Press SOS for Immediate Help</div>
+        </div>
+
+        <div class="sos-ring-outer">
+          <button class="sos-btn" id="sosBtn" onclick="triggerSOS()">
+            <span class="sos-icon">🚨</span>
+            <span class="sos-label">SOS</span>
+            <span class="sos-sub">Press &amp; Hold</span>
+          </button>
+        </div>
+
+        <div class="sos-desc">
+          Press the SOS button in case of a <strong>medical emergency</strong>. Your location and train details will be shared automatically with the nearest Railway Health Unit.
+        </div>
+
+        <div class="sos-active-alert" id="sosActiveAlert">
+          <div style="font-size:13px;color:var(--railway-muted);margin-bottom:4px;">🚑 Responders dispatched — ETA</div>
+          <div class="sos-eta" id="sosETA">00:04:30</div>
+          <div class="sos-responder" id="sosResponder">Dr. Meena Sharma · Paramedic Unit 3 · En route from NGP Station</div>
+          <button class="sos-cancel-btn" onclick="cancelSOS()">✕ Cancel Emergency</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;width:100%;max-width:420px;margin-top:16px;">
+          <div style="text-align:center;background:var(--railway-surface);border:1px solid var(--railway-border);border-radius:8px;padding:12px 8px;">
+            <div style="font-size:20px;margin-bottom:4px;">📍</div>
+            <div style="font-size:11px;color:var(--railway-muted);">Your Location</div>
+            <div style="font-size:12px;font-weight:600;margin-top:3px;">NGP–CSMT · KM 341</div>
+          </div>
+          <div style="text-align:center;background:var(--railway-surface);border:1px solid var(--railway-border);border-radius:8px;padding:12px 8px;">
+            <div style="font-size:20px;margin-bottom:4px;">🚆</div>
+            <div style="font-size:11px;color:var(--railway-muted);">Train / Coach</div>
+            <div style="font-size:12px;font-weight:600;margin-top:3px;">12301 · B-4 · 32</div>
+          </div>
+          <div style="text-align:center;background:var(--railway-surface);border:1px solid var(--railway-border);border-radius:8px;padding:12px 8px;">
+            <div style="font-size:20px;margin-bottom:4px;">📶</div>
+            <div style="font-size:11px;color:var(--railway-muted);">Signal</div>
+            <div style="font-size:12px;font-weight:600;margin-top:3px;color:var(--railway-green);">Strong</div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+          <a href="tel:138" style="padding:10px 20px;background:rgba(230,57,70,0.12);border:1px solid rgba(230,57,70,0.4);border-radius:8px;text-decoration:none;color:var(--railway-red);font-size:13px;font-family:'Rajdhani',sans-serif;font-weight:600;letter-spacing:0.5px;">📞 Call 138 (Railway Emergency)</a>
+          <a href="tel:139" style="padding:10px 20px;background:rgba(76,201,240,0.08);border:1px solid rgba(76,201,240,0.3);border-radius:8px;text-decoration:none;color:var(--railway-blue);font-size:13px;font-family:'Rajdhani',sans-serif;font-weight:600;letter-spacing:0.5px;">📞 Call 139 (Railway Helpline)</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ REQUEST ASSISTANCE ═══════════════════════ -->
+    <section class="content-section" id="section-assistance">
+      <div class="section-header">
+        <div class="section-title">Request Assistance</div>
+        <div class="section-subtitle">Select the type of help you need</div>
+      </div>
+
+      <div class="assist-grid">
+        <div class="assist-tile" onclick="requestAssist('First Aid')">
+          <div class="at-icon">🩹</div><div class="at-label">First Aid</div>
+        </div>
+        <div class="assist-tile" onclick="requestAssist('Ambulance')">
+          <div class="at-icon">🚑</div><div class="at-label">Ambulance</div>
+        </div>
+        <div class="assist-tile" onclick="requestAssist('Doctor Consultation')">
+          <div class="at-icon">🩺</div><div class="at-label">Doctor</div>
+        </div>
+        <div class="assist-tile" onclick="requestAssist('Medicine')">
+          <div class="at-icon">💊</div><div class="at-label">Medicine</div>
+        </div>
+        <div class="assist-tile" onclick="requestAssist('Wheelchair')">
+          <div class="at-icon">♿</div><div class="at-label">Wheelchair</div>
+        </div>
+        <div class="assist-tile" onclick="requestAssist('Oxygen Supply')">
+          <div class="at-icon">🫁</div><div class="at-label">Oxygen</div>
+        </div>
+        <div class="assist-tile" onclick="requestAssist('Stretcher')">
+          <div class="at-icon">🛏️</div><div class="at-label">Stretcher</div>
+        </div>
+        <div class="assist-tile" onclick="requestAssist('Mental Health Support')">
+          <div class="at-icon">🧠</div><div class="at-label">Mental Health</div>
+        </div>
+      </div>
+
+      <div class="card" style="max-width:500px;">
+        <div class="card-header"><span>📝</span> Describe Your Situation (Optional)</div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">Additional Details</label>
+            <textarea class="form-control" id="assistDesc" rows="3" placeholder="Describe your symptoms or situation..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Urgency Level</label>
+            <select class="form-control" id="assistUrgency">
+              <option>Low — General Assistance</option>
+              <option selected>Medium — Medical Attention Needed</option>
+              <option>High — Critical, Immediate Response</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="submitAssistRequest()">📤 Send Assistance Request</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px;max-width:500px;">
+        <div class="card-header"><span>📬</span> My Requests</div>
+        <div class="card-body" style="padding:0">
+          <table class="data-table">
+            <thead><tr><th>Request</th><th>Time</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>First Aid</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">Today 09:14</td>
+                <td><span class="badge badge-success">Resolved</span></td>
+              </tr>
+              <tr>
+                <td>Doctor Consultation</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">Yesterday 17:30</td>
+                <td><span class="badge badge-info">Completed</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ NEARBY FACILITIES ═══════════════════════ -->
+    <section class="content-section" id="section-facilities">
+      <div class="section-header">
+        <div class="section-title">Nearby Medical Facilities</div>
+        <div class="section-subtitle">Based on your current location — NGP–CSMT line, KM 341</div>
+      </div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header"><span>🔍</span> Filter Facilities</div>
+        <div class="card-body" style="display:flex;gap:12px;flex-wrap:wrap;">
+          <select class="form-control" style="width:auto;flex:1;min-width:160px">
+            <option>All Types</option>
+            <option>Hospital</option>
+            <option>Railway Dispensary</option>
+            <option>First Aid Post</option>
+          </select>
+          <select class="form-control" style="width:auto;flex:1;min-width:160px">
+            <option>Within 5 km</option>
+            <option>Within 10 km</option>
+            <option>Within 25 km</option>
+          </select>
+          <button class="btn btn-secondary" onclick="showToast('Refreshing location...','info')">📍 Refresh Location</button>
+        </div>
+      </div>
+
+      <div class="facility-card">
+        <div class="facility-icon">🏥</div>
+        <div class="facility-info">
+          <div class="facility-name">Railway Hospital, Nagpur</div>
+          <div class="facility-meta">Central Railway · 24×7 Emergency · 120 Beds</div>
+          <span class="dist-badge">1.2 km away</span>
+          <div style="margin-top:6px;font-size:12px;color:var(--railway-muted)">☎ 0712-2202100 &nbsp;|&nbsp; 🟢 Open Now &nbsp;|&nbsp; Beds Available: <strong style="color:var(--railway-green)">12</strong></div>
+          <div class="facility-actions">
+            <button class="fac-btn primary" onclick="showToast('Navigating to Railway Hospital, Nagpur','info')">🗺️ Navigate</button>
+            <button class="fac-btn" onclick="showToast('Calling Railway Hospital...','success')">📞 Call</button>
+            <button class="fac-btn" onclick="showToast('Ambulance requested from Railway Hospital','success')">🚑 Request Ambulance</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="facility-card">
+        <div class="facility-icon">🏨</div>
+        <div class="facility-info">
+          <div class="facility-name">Wardha Road First Aid Post</div>
+          <div class="facility-meta">Central Railway · First Aid Only · Station Platform 2</div>
+          <span class="dist-badge">0.3 km away</span>
+          <div style="margin-top:6px;font-size:12px;color:var(--railway-muted)">🟢 Open · Paramedic On-Duty · ORS, Bandages, Basic Meds</div>
+          <div class="facility-actions">
+            <button class="fac-btn primary" onclick="showToast('Navigating to Wardha Road FAP','info')">🗺️ Navigate</button>
+            <button class="fac-btn" onclick="showToast('Calling First Aid Post...','success')">📞 Call</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="facility-card">
+        <div class="facility-icon">💊</div>
+        <div class="facility-info">
+          <div class="facility-name">NGP Railway Dispensary</div>
+          <div class="facility-meta">Central Railway · General OPD · Mon–Sat 08:00–20:00</div>
+          <span class="dist-badge">2.7 km away</span>
+          <div style="margin-top:6px;font-size:12px;color:var(--railway-muted)">🟡 Closes at 20:00 · Doctor Available · Pharmacy Attached</div>
+          <div class="facility-actions">
+            <button class="fac-btn primary" onclick="showToast('Navigating to NGP Dispensary','info')">🗺️ Navigate</button>
+            <button class="fac-btn" onclick="showToast('Calling Dispensary...','success')">📞 Call</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="facility-card">
+        <div class="facility-icon">🏥</div>
+        <div class="facility-info">
+          <div class="facility-name">Sevagram Medical College & Hospital</div>
+          <div class="facility-meta">Tie-up Hospital · 24×7 Emergency · 380 Beds · ICU Available</div>
+          <span class="dist-badge">4.1 km away</span>
+          <div style="margin-top:6px;font-size:12px;color:var(--railway-muted)">☎ 07152-284341 &nbsp;|&nbsp; 🟢 Open · ICU Beds: <strong style="color:var(--railway-green)">3</strong></div>
+          <div class="facility-actions">
+            <button class="fac-btn primary" onclick="showToast('Navigating to Sevagram MCH','info')">🗺️ Navigate</button>
+            <button class="fac-btn" onclick="showToast('Calling Sevagram Hospital...','success')">📞 Call</button>
+            <button class="fac-btn" onclick="showToast('Ambulance requested from Sevagram Hospital','success')">🚑 Request Ambulance</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ MY VITALS ═══════════════════════ -->
+    <section class="content-section" id="section-vitals">
+      <div class="section-header">
+        <div class="section-title">My Vitals</div>
+        <div class="section-subtitle">Last recorded by Railway Medical Staff — Today 08:45</div>
+      </div>
+
+      <div class="my-vitals-grid">
+        <div class="vital-tile ok" id="vt-bp">
+          <div class="vt-icon">🩺</div>
+          <div class="vt-val" id="bp-val">118/76</div>
+          <div class="vt-unit">mmHg</div>
+          <div class="vt-label">Blood Pressure</div>
+        </div>
+        <div class="vital-tile ok" id="vt-pulse">
+          <div class="vt-icon">❤️</div>
+          <div class="vt-val" id="pulse-val">72</div>
+          <div class="vt-unit">bpm</div>
+          <div class="vt-label">Pulse Rate</div>
+        </div>
+        <div class="vital-tile ok" id="vt-spo2">
+          <div class="vt-icon">💨</div>
+          <div class="vt-val" id="spo2-val">98</div>
+          <div class="vt-unit">%</div>
+          <div class="vt-label">SpO2</div>
+        </div>
+        <div class="vital-tile ok" id="vt-temp">
+          <div class="vt-icon">🌡️</div>
+          <div class="vt-val" id="temp-val">98.4</div>
+          <div class="vt-unit">°F</div>
+          <div class="vt-label">Temperature</div>
+        </div>
+        <div class="vital-tile ok">
+          <div class="vt-icon">⚖️</div>
+          <div class="vt-val">72</div>
+          <div class="vt-unit">kg</div>
+          <div class="vt-label">Weight</div>
+        </div>
+        <div class="vital-tile ok">
+          <div class="vt-icon">📏</div>
+          <div class="vt-val">174</div>
+          <div class="vt-unit">cm</div>
+          <div class="vt-label">Height</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header"><span>📈</span> Vitals Trend — Last 7 Days</div>
+        <div class="card-body">
+          <canvas id="patientVitalsChart" height="100"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span>🩸</span> Blood Report Summary</div>
+        <div class="card-body" style="padding:0">
+          <table class="data-table">
+            <thead><tr><th>Test</th><th>Result</th><th>Normal Range</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Hemoglobin</td><td style="font-family:'Share Tech Mono',monospace">13.8 g/dL</td><td>12–17</td><td><span class="badge badge-success">Normal</span></td></tr>
+              <tr><td>Blood Sugar (Fasting)</td><td style="font-family:'Share Tech Mono',monospace">95 mg/dL</td><td>70–100</td><td><span class="badge badge-success">Normal</span></td></tr>
+              <tr><td>Total Cholesterol</td><td style="font-family:'Share Tech Mono',monospace">198 mg/dL</td><td>&lt;200</td><td><span class="badge badge-success">Normal</span></td></tr>
+              <tr><td>WBC Count</td><td style="font-family:'Share Tech Mono',monospace">7,400 /µL</td><td>4,500–11,000</td><td><span class="badge badge-success">Normal</span></td></tr>
+              <tr><td>Creatinine</td><td style="font-family:'Share Tech Mono',monospace">0.9 mg/dL</td><td>0.7–1.2</td><td><span class="badge badge-success">Normal</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ PRESCRIPTIONS ═══════════════════════ -->
+    <section class="content-section" id="section-prescriptions">
+      <div class="section-header">
+        <div class="section-title">My Prescriptions</div>
+        <div class="section-subtitle">Issued by Railway Medical Officers</div>
+      </div>
+
+      <div class="rx-card">
+        <div class="rx-header">
+          <span class="rx-id">RX-2024-00183</span>
+          <span class="rx-date">15 Mar 2026</span>
+        </div>
+        <div class="rx-doctor">🩺 Dr. Meena Sharma — MBBS, MD · NGP Railway Hospital</div>
+        <ul class="rx-meds">
+          <li>Paracetamol 500mg <span class="rx-dosage">1 tab × 3/day × 5 days</span></li>
+          <li>Cetirizine 10mg <span class="rx-dosage">1 tab × 1/day × 7 days</span></li>
+          <li>Vitamin C 500mg <span class="rx-dosage">1 tab × 2/day × 10 days</span></li>
+        </ul>
+        <div class="rx-note">Note: Take after meals. Avoid cold water. Follow up if fever persists beyond 3 days.</div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <button class="btn btn-secondary" style="font-size:12px" onclick="showToast('Prescription downloaded','success')">⬇️ Download PDF</button>
+          <button class="btn btn-secondary" style="font-size:12px" onclick="showToast('Shared with pharmacy','success')">📤 Send to Pharmacy</button>
+        </div>
+      </div>
+
+      <div class="rx-card">
+        <div class="rx-header">
+          <span class="rx-id">RX-2024-00141</span>
+          <span class="rx-date">02 Feb 2026</span>
+        </div>
+        <div class="rx-doctor">🩺 Dr. Arun Kapoor — MBBS · Mumbai Central Dispensary</div>
+        <ul class="rx-meds">
+          <li>Omeprazole 20mg <span class="rx-dosage">1 cap × 1/day × 14 days</span></li>
+          <li>Domperidone 10mg <span class="rx-dosage">1 tab × 2/day × 7 days</span></li>
+        </ul>
+        <div class="rx-note">Note: Take Omeprazole 30 min before breakfast. Avoid spicy and oily food.</div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <button class="btn btn-secondary" style="font-size:12px" onclick="showToast('Prescription downloaded','success')">⬇️ Download PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ HEALTH HISTORY ═══════════════════════ -->
+    <section class="content-section" id="section-history">
+      <div class="section-header">
+        <div class="section-title">Health History</div>
+        <div class="section-subtitle">Medical visits and events on record</div>
+      </div>
+      <div class="history-timeline">
+        <div class="ht-item">
+          <div class="ht-dot red"></div>
+          <div class="ht-date">15 Mar 2026 · 10:30 AM</div>
+          <div class="ht-title">Fever &amp; Cough — OPD Visit</div>
+          <div class="ht-detail">Dr. Meena Sharma · NGP Railway Hospital · Prescribed: Paracetamol, Cetirizine</div>
+        </div>
+        <div class="ht-item">
+          <div class="ht-dot amber"></div>
+          <div class="ht-date">02 Feb 2026 · 03:00 PM</div>
+          <div class="ht-title">Gastritis Complaint</div>
+          <div class="ht-detail">Dr. Arun Kapoor · Mumbai Central Dispensary · Prescribed: Omeprazole, Domperidone</div>
+        </div>
+        <div class="ht-item">
+          <div class="ht-dot green"></div>
+          <div class="ht-date">10 Jan 2026 · 11:00 AM</div>
+          <div class="ht-title">Annual Health Checkup</div>
+          <div class="ht-detail">Full blood panel, BP check — All results within normal limits</div>
+        </div>
+        <div class="ht-item">
+          <div class="ht-dot red"></div>
+          <div class="ht-date">22 Nov 2025 · 08:45 PM</div>
+          <div class="ht-title">Emergency — Chest Pain (On Train)</div>
+          <div class="ht-detail">SOS triggered on Train 12301. Paramedic responded. ECG normal. Referred for cardio review.</div>
+        </div>
+        <div class="ht-item">
+          <div class="ht-dot blue" style="background:var(--railway-blue)"></div>
+          <div class="ht-date">05 Oct 2025 · 09:00 AM</div>
+          <div class="ht-title">Cardiologist Review</div>
+          <div class="ht-detail">Dr. Radhika Pillai · NGP Railway Hospital · Echo: Normal. No follow-up required.</div>
+        </div>
+        <div class="ht-item">
+          <div class="ht-dot green"></div>
+          <div class="ht-date">15 Aug 2025 · 02:00 PM</div>
+          <div class="ht-title">Vaccination — Influenza</div>
+          <div class="ht-detail">Flu shot administered · NGP Railway Dispensary · Valid for 12 months</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ HEALTH CARD ═══════════════════════ -->
+    <section class="content-section" id="section-card">
+      <div class="section-header">
+        <div class="section-title">My Health Card</div>
+        <div class="section-subtitle">Indian Railways Health ID — Present at any railway medical facility</div>
+      </div>
+      <div class="health-id-card">
+        <div class="hic-header">
+          <div class="hic-logo">🚆 Indian Railways Health</div>
+          <div class="hic-type">BENEFICIARY</div>
+        </div>
+        <div class="hic-name">Arjun Patel</div>
+        <div class="hic-id">RHID-CR-2024-00042</div>
+        <div class="hic-details">
+          <div class="hic-field"><div class="hic-field-label">Date of Birth</div><div class="hic-field-value">12 Sep 1988</div></div>
+          <div class="hic-field"><div class="hic-field-label">Blood Group</div><div class="hic-field-value" style="color:var(--railway-red)">B+</div></div>
+          <div class="hic-field"><div class="hic-field-label">Zone</div><div class="hic-field-value">Central Railway</div></div>
+          <div class="hic-field"><div class="hic-field-label">Category</div><div class="hic-field-value">Passenger</div></div>
+          <div class="hic-field"><div class="hic-field-label">Allergies</div><div class="hic-field-value" style="color:var(--railway-amber)">Penicillin</div></div>
+          <div class="hic-field"><div class="hic-field-label">Emergency Contact</div><div class="hic-field-value">+91 98765 43210</div></div>
+        </div>
+        <div class="hic-qr">📱</div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="showToast('Health card downloaded as PDF','success')">⬇️ Download Card</button>
+        <button class="btn btn-secondary" onclick="showToast('Card shared via WhatsApp','success')">📤 Share</button>
+        <button class="btn btn-secondary" onclick="showToast('Card added to Apple/Google Wallet','success')">📲 Add to Wallet</button>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ PROFILE ═══════════════════════ -->
+    <section class="content-section" id="section-profile">
+      <div class="section-header">
+        <div class="section-title">My Profile</div>
+        <div class="section-subtitle">Personal and medical details on record</div>
+      </div>
+      <div class="card" style="max-width:500px">
+        <div class="card-header"><span>👤</span> Personal Information</div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Full Name</label><input class="form-control" value="Arjun Patel"></div>
+            <div class="form-group"><label class="form-label">Passenger ID</label><input class="form-control" value="PASS-0042" readonly></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Date of Birth</label><input class="form-control" type="date" value="1988-09-12"></div>
+            <div class="form-group"><label class="form-label">Blood Group</label>
+              <select class="form-control"><option selected>B+</option><option>A+</option><option>O+</option><option>AB+</option></select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Mobile</label><input class="form-control" value="+91 98765 43210"></div>
+            <div class="form-group"><label class="form-label">Email</label><input class="form-control" value="arjun.patel@email.com"></div>
+          </div>
+          <div class="form-group"><label class="form-label">Known Allergies</label><input class="form-control" value="Penicillin"></div>
+          <div class="form-group"><label class="form-label">Pre-existing Conditions</label><input class="form-control" value="None"></div>
+          <div class="form-group"><label class="form-label">Emergency Contact Name</label><input class="form-control" value="Priya Patel (Spouse)"></div>
+          <div class="form-group"><label class="form-label">Emergency Contact Number</label><input class="form-control" value="+91 98765 43211"></div>
+          <button class="btn btn-primary" onclick="showToast('Profile updated successfully','success')">💾 Save Changes</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- SOS Confirmation Modal -->
+<div class="modal-overlay" id="modal-sos-confirm">
+  <div class="modal" style="max-width:360px;text-align:center">
+    <div style="font-size:48px;margin-bottom:12px">🚨</div>
+    <h2 style="color:var(--railway-red);font-family:'Rajdhani',sans-serif;margin-bottom:8px">Confirm SOS Emergency?</h2>
+    <p style="color:var(--railway-muted);font-size:13px;margin-bottom:20px">This will immediately alert the nearest Railway Health Unit and dispatch a responder to your location. <strong style="color:var(--railway-text)">Only use in a real emergency.</strong></p>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <button class="btn" style="background:var(--railway-red);color:#fff;border:none" onclick="confirmSOS()">🆘 YES, EMERGENCY</button>
+      <button class="btn btn-secondary" onclick="closeModal('sos-confirm')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastContainer"></div>
+<script src="js/app.js"></script>
+<script>
+  // ── Vitals Chart ──
+  let patientVChart;
+  function initPatientVitalsChart() {
+    const ctx = document.getElementById('patientVitalsChart');
+    if (!ctx) return;
+    const labels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    patientVChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Pulse (bpm)',
+            data: [70,74,71,78,72,69,72],
+            borderColor: '#e63946', backgroundColor: 'rgba(230,57,70,0.1)',
+            tension: 0.4, fill: true, pointRadius: 3
+          },
+          {
+            label: 'SpO2 (%)',
+            data: [98,97,99,98,98,97,98],
+            borderColor: '#4cc9f0', backgroundColor: 'rgba(76,201,240,0.08)',
+            tension: 0.4, fill: false, pointRadius: 3
+          }
+        ]
+      },
+      options: {
+        responsive: true, interaction: { mode: 'index' },
+        plugins: { legend: { labels: { color: '#a0aab8', font: { family: 'DM Sans' } } } },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#6b7a99' } },
+          y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#6b7a99' } }
+        }
+      }
+    });
+  }
+
+  // ── SOS Logic ──
+  let sosActive = false;
+  let etaInterval;
+
+  function triggerSOS() {
+    if (sosActive) return;
+    openModal('sos-confirm');
+  }
+
+  function confirmSOS() {
+    closeModal('sos-confirm');
+    sosActive = true;
+    document.getElementById('sosBtn').style.animation = 'none';
+    document.getElementById('sosBtn').style.background = 'radial-gradient(circle at 40% 35%, #ff0015, #8b0000)';
+    document.getElementById('sosActiveAlert').classList.add('visible');
+    showToast('🚨 SOS ACTIVATED — Responders en route!','error', 6000);
+
+    // countdown
+    let secs = 270; // 4:30
+    etaInterval = setInterval(() => {
+      secs--;
+      if (secs <= 0) { clearInterval(etaInterval); document.getElementById('sosETA').textContent = 'ARRIVED'; return; }
+      const m = String(Math.floor(secs/60)).padStart(2,'0');
+      const s = String(secs%60).padStart(2,'0');
+      document.getElementById('sosETA').textContent = `00:${m}:${s}`;
+    }, 1000);
+  }
+
+  function cancelSOS() {
+    if (!sosActive) return;
+    sosActive = false;
+    clearInterval(etaInterval);
+    document.getElementById('sosActiveAlert').classList.remove('visible');
+    document.getElementById('sosBtn').style.background = '';
+    showToast('SOS cancelled. Stay safe!','info');
+  }
+
+  // ── Assistance Request ──
+  let selectedAssistType = '';
+  function requestAssist(type) {
+    selectedAssistType = type;
+    document.querySelectorAll('.assist-tile').forEach(t => t.style.borderColor = '');
+    event.currentTarget.style.borderColor = 'var(--railway-blue)';
+    showToast(`Selected: ${type}`,'info');
+  }
+  function submitAssistRequest() {
+    const type = selectedAssistType || 'General Assistance';
+    showToast(`✅ ${type} request sent! Staff notified.`, 'success', 4000);
+  }
+
+  // ── Section Navigation ──
+  function showSection(name) {
+    document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const sec = document.getElementById('section-' + name);
+    if (sec) sec.classList.add('active');
+    const titles = {
+      sos:'SOS Emergency', assistance:'Request Assistance', facilities:'Nearby Facilities',
+      vitals:'My Vitals', prescriptions:'Prescriptions', history:'Health History',
+      card:'My Health Card', profile:'My Profile'
+    };
+    document.getElementById('topbarTitle').innerHTML = `<span>${titles[name]||name}</span>`;
+    event.currentTarget.classList.add('active');
+    if (name==='vitals' && !patientVChart) initPatientVitalsChart();
+  }
+
+  // ── Init ──
+  window.addEventListener('DOMContentLoaded', () => {
+    startClock();
+  });
+</script>
+</body>
+</html>

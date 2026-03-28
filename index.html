@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Railway Health Management System — Login</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .login-sub-text { font-size: 12px; color: var(--railway-muted); text-align: center; margin-top: 16px; }
+    .login-sub-text a { color: var(--railway-blue); cursor: pointer; }
+    .demo-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(244,162,97,0.1); border: 1px solid rgba(244,162,97,0.25);
+      border-radius: 4px; padding: 6px 12px;
+      font-size: 11px; color: var(--railway-amber);
+      font-family: 'Share Tech Mono', monospace;
+      margin-bottom: 20px; letter-spacing: 0.5px;
+    }
+    .indian-railways-header {
+      font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--railway-muted); margin-bottom: 8px;
+      font-family: 'Share Tech Mono', monospace;
+    }
+    .train-line {
+      display: flex; align-items: center; gap: 0;
+      margin: 24px 0 0;
+    }
+    .train-track { flex: 1; height: 2px; background: linear-gradient(90deg, transparent, var(--railway-border), transparent); }
+    .train-dots {
+      display: flex; gap: 6px;
+    }
+    .train-dots span {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--railway-border);
+    }
+    .train-dots span:nth-child(2) { background: var(--railway-blue); }
+  </style>
+</head>
+<body>
+<div class="login-page">
+  <div class="login-bg"></div>
+  <div class="login-grid-bg"></div>
+
+  <div class="login-card fade-in-up">
+    <div class="login-header">
+      <div class="login-logo">🚆</div>
+      <p class="indian-railways-header">Ministry of Railways, India</p>
+      <h1>Railway HMS</h1>
+      <p>Health Management System Portal</p>
+    </div>
+
+    <div class="demo-badge">
+      ⚡ DEMO MODE — Select role to explore the system
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Select Your Role</label>
+      <div class="role-selector" id="roleSelector">
+        <div class="role-option selected" data-role="admin" onclick="selectRole(this)">
+          <span class="role-icon">🛡️</span>
+          Admin
+        </div>
+        <div class="role-option" data-role="cmo" onclick="selectRole(this)">
+          <span class="role-icon">👨‍⚕️</span>
+          CMO
+        </div>
+        <div class="role-option" data-role="doctor" onclick="selectRole(this)">
+          <span class="role-icon">🩺</span>
+          Doctor
+        </div>
+        <div class="role-option" data-role="staff" onclick="selectRole(this)">
+          <span class="role-icon">👩‍⚕️</span>
+          Staff
+        </div>
+        <div class="role-option" data-role="patient" onclick="selectRole(this)">
+          <span class="role-icon">🧑</span>
+          Passenger
+        </div>
+        <div class="role-option" data-role="pharmacist" onclick="selectRole(this)">
+          <span class="role-icon">💊</span>
+          Pharmacist
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Employee / Passenger ID</label>
+      <input type="text" class="form-control" id="userId" placeholder="e.g. EMP-2891 or PASS-001" value="EMP-2891">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" class="form-control" id="userPass" placeholder="Enter your password" value="••••••••">
+    </div>
+
+    <button class="login-btn" onclick="doLogin()">
+      ACCESS PORTAL →
+    </button>
+
+    <div class="train-line">
+      <div class="train-track"></div>
+      <div class="train-dots"><span></span><span></span><span></span></div>
+      <div class="train-track"></div>
+    </div>
+
+    <p class="login-sub-text">
+      For technical support contact: <a>itsupport@railwayhms.gov.in</a> | Helpline: <a>1800-111-139</a>
+    </p>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  let selectedRole = 'admin';
+
+  function selectRole(el) {
+    document.querySelectorAll('.role-option').forEach(r => r.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedRole = el.dataset.role;
+    const ids = {
+      admin: 'ADM-0001', cmo: 'CMO-0001', doctor: 'EMP-2891',
+      staff: 'EMP-6631', patient: 'PASS-001', pharmacist: 'EMP-8853'
+    };
+    document.getElementById('userId').value = ids[selectedRole] || '';
+  }
+
+  function doLogin() {
+    const btn = document.querySelector('.login-btn');
+    btn.textContent = 'Authenticating...';
+    btn.style.opacity = '0.7';
+    setTimeout(() => {
+      const pages = {
+        admin: 'admin.html',
+        cmo: 'cmo.html',
+        doctor: 'doctor.html',
+        staff: 'staff.html',
+        patient: 'patient.html',
+        pharmacist: 'pharmacy.html'
+      };
+      window.location.href = pages[selectedRole] || 'admin.html';
+    }, 1000);
+  }
+</script>
+</body>
+</html>

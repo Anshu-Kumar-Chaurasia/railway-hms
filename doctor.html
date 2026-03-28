@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doctor Dashboard — Railway HMS</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .patient-status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .dot-critical { background: var(--railway-red); box-shadow: 0 0 6px var(--railway-red); animation: blink 1s infinite; }
+    .dot-warning { background: var(--railway-amber); }
+    .dot-stable { background: var(--railway-green); }
+    .vitals-live { font-family: 'Share Tech Mono', monospace; font-size: 22px; font-weight: 700; transition: color 0.5s; }
+    .vitals-live.flash { color: var(--railway-red) !important; }
+    .prescription-list { list-style: none; }
+    .prescription-list li { padding: 8px 0; border-bottom: 1px solid rgba(30,58,95,0.5); font-size: 13px; display: flex; gap: 10px; align-items: flex-start; }
+    .prescription-list li::before { content: '💊'; flex-shrink: 0; }
+    .consult-note { background: var(--railway-mid); border: 1px solid var(--railway-border); border-radius: 4px; padding: 10px; font-size: 13px; color: var(--railway-silver); line-height: 1.6; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🚆</div>
+      <div class="logo-text">Railway HMS<span>Doctor Portal</span></div>
+    </div>
+    <div class="sidebar-role-badge">DOCTOR</div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">My Workspace</div>
+      <a class="nav-item active" href="#" onclick="showSection('dashboard')"><span class="nav-icon">📊</span> Dashboard</a>
+      <a class="nav-item" href="#" onclick="showSection('patients')"><span class="nav-icon">🧑</span> My Patients <span class="nav-badge amber" id="myPtCount">6</span></a>
+      <a class="nav-item" href="#" onclick="showSection('monitor')"><span class="nav-icon">📡</span> Live Monitor <span class="nav-badge" id="critBadge">2</span></a>
+      <a class="nav-item" href="#" onclick="showSection('prescriptions')"><span class="nav-icon">💊</span> Prescriptions</a>
+      <div class="nav-section-label">Clinical</div>
+      <a class="nav-item" href="#" onclick="showSection('notes')"><span class="nav-icon">📝</span> Clinical Notes</a>
+      <a class="nav-item" href="#" onclick="showSection('telemedicine')"><span class="nav-icon">📹</span> Telemedicine</a>
+      <a class="nav-item" href="#" onclick="showSection('schedule')"><span class="nav-icon">📅</span> My Schedule</a>
+      <div class="nav-section-label">Resources</div>
+      <a class="nav-item" href="#" onclick="showSection('drugref')"><span class="nav-icon">📚</span> Drug Reference</a>
+      <a class="nav-item" href="index.html"><span class="nav-icon">🔓</span> Logout</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar">MS</div>
+        <div class="user-info">
+          <div class="user-name">Dr. Meera Sharma</div>
+          <div class="user-role">EMP-2891 · General Physician · Northern</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="topbar">
+      <div class="topbar-title" id="topbarTitle">Doctor <span>Dashboard</span></div>
+      <div class="topbar-actions">
+        <div class="live-indicator"><div class="live-dot"></div>MONITORING LIVE</div>
+        <div class="btn-icon" onclick="showToast('2 critical patients need attention!', 'error')">🔔<div class="notification-dot"></div></div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--railway-blue)" id="liveClock">--:--:--</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+      <!-- ═══ DASHBOARD ═══ -->
+      <div id="section-dashboard">
+        <div class="page-header">
+          <div class="breadcrumb">Doctor › <span>Dashboard</span></div>
+          <h1>Good Morning, Dr. Sharma</h1>
+          <p>Northern Zone · Morning Shift · You have <strong style="color:var(--railway-red)">2 critical patients</strong> requiring immediate attention</p>
+        </div>
+
+        <div class="alert-banner emergency mb-16">
+          🚨 <strong>CRITICAL:</strong> Patient Sunita Devi (P002) on Train 12951 — SpO2 dropped to 91%. Immediate consultation required.
+          <button class="btn btn-danger btn-sm" style="margin-left:auto" onclick="showSection('monitor');selectPatient('P002')">View Patient</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card red"><div class="stat-label">Critical Patients</div><div class="stat-value">2</div><div class="stat-icon">🚨</div></div>
+          <div class="stat-card amber"><div class="stat-label">Patients Today</div><div class="stat-value">12</div><div class="stat-icon">🧑</div></div>
+          <div class="stat-card green"><div class="stat-label">Consultations Done</div><div class="stat-value">8</div><div class="stat-icon">✅</div></div>
+          <div class="stat-card"><div class="stat-label">Prescriptions Issued</div><div class="stat-value">10</div><div class="stat-icon">💊</div></div>
+        </div>
+
+        <div class="grid-main-side mb-24">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Today's Patient Queue</span><span class="badge info">12 total</span></div>
+            <div class="card-body" style="padding:12px" id="patientQueue"></div>
+          </div>
+          <div>
+            <div class="card mb-16">
+              <div class="card-header"><span class="card-title">📅 Today's Schedule</span></div>
+              <div class="card-body">
+                <div class="timeline" id="scheduleTimeline"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">🔔 Alerts</span></div>
+              <div class="card-body" style="padding:12px" id="alertList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PATIENTS ═══ -->
+      <div id="section-patients" class="hidden">
+        <div class="page-header">
+          <div class="breadcrumb">Doctor › <span>My Patients</span></div>
+          <h1>My Patients</h1>
+        </div>
+        <div class="flex-between mb-16">
+          <div class="search-box"><span class="search-icon">🔍</span><input type="text" placeholder="Search patients..." oninput="filterTable('ptTable', this.value)"></div>
+          <div style="display:flex;gap:8px">
+            <select class="form-control" style="width:150px" onchange="filterByStatus(this.value)">
+              <option value="">All Status</option><option value="critical">Critical</option><option value="warning">Warning</option><option value="stable">Stable</option>
+            </select>
+          </div>
+        </div>
+        <div class="card"><div class="card-body" style="padding:0"><table class="data-table" id="ptTable"></table></div></div>
+      </div>
+
+      <!-- ═══ LIVE MONITOR ═══ -->
+      <div id="section-monitor" class="hidden">
+        <div class="page-header">
+          <div class="breadcrumb">Doctor › <span>Live Monitor</span></div>
+          <h1>Real-Time Patient Monitoring</h1>
+        </div>
+        <div class="grid-main-side">
+          <div>
+            <div class="card mb-16">
+              <div class="card-header">
+                <span class="card-title" id="monitorPatientName">Select a Patient</span>
+                <span class="badge info" id="monitorPatientTrain">—</span>
+              </div>
+              <div class="card-body">
+                <div class="vitals-grid mb-16" id="vitalsGrid">
+                  <div class="vital-item"><div class="vital-icon">❤️</div><div class="vital-label">Heart Rate</div><div class="vitals-live" id="v_pulse">--</div><div class="vital-unit">bpm</div></div>
+                  <div class="vital-item"><div class="vital-icon">🩸</div><div class="vital-label">Blood Pressure</div><div class="vitals-live" id="v_bp">--/--</div><div class="vital-unit">mmHg</div></div>
+                  <div class="vital-item"><div class="vital-icon">🫁</div><div class="vital-label">SpO2</div><div class="vitals-live" id="v_spo2">--</div><div class="vital-unit">%</div></div>
+                  <div class="vital-item"><div class="vital-icon">🌡️</div><div class="vital-label">Temperature</div><div class="vitals-live" id="v_temp">--</div><div class="vital-unit">°F</div></div>
+                </div>
+                <div class="card-title" style="margin-bottom:10px;font-size:14px">Heart Rate Trend</div>
+                <canvas id="vitalsChart" height="120"></canvas>
+                <div style="margin-top:16px;display:flex;gap:10px">
+                  <button class="btn btn-primary" onclick="openModal('prescribeModal')">💊 Prescribe</button>
+                  <button class="btn btn-ghost" onclick="openModal('notesModal')">📝 Add Note</button>
+                  <button class="btn btn-danger" onclick="triggerEmergency()">🚨 Emergency</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card mb-16">
+              <div class="card-header"><span class="card-title">Select Patient</span></div>
+              <div class="card-body" style="padding:12px" id="monitorPatientList"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">Patient Details</span></div>
+              <div class="card-body" id="monitorPatientDetails" style="font-size:13px;color:var(--railway-silver)">Select a patient to view details.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PRESCRIPTIONS ═══ -->
+      <div id="section-prescriptions" class="hidden">
+        <div class="page-header"><div class="breadcrumb">Doctor › <span>Prescriptions</span></div><h1>Prescriptions</h1></div>
+        <div class="grid-main-side">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Recent Prescriptions</span></div>
+            <div class="card-body" style="padding:0">
+              <table class="data-table">
+                <thead><tr><th>Date</th><th>Patient</th><th>Medicines</th><th>Duration</th><th>Action</th></tr></thead>
+                <tbody id="prescrTable"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">New Prescription</span></div>
+            <div class="card-body">
+              <div class="form-group"><label class="form-label">Patient</label>
+                <select class="form-control" id="prescrPatient"></select>
+              </div>
+              <div class="form-group"><label class="form-label">Diagnosis</label><input class="form-control" placeholder="Diagnosis / Condition"></div>
+              <div class="form-group"><label class="form-label">Medicine 1</label><input class="form-control" placeholder="Drug name, dosage, frequency"></div>
+              <div class="form-group"><label class="form-label">Medicine 2</label><input class="form-control" placeholder="Drug name, dosage, frequency"></div>
+              <div class="form-group"><label class="form-label">Duration</label><input class="form-control" placeholder="e.g. 5 days"></div>
+              <div class="form-group"><label class="form-label">Instructions</label><textarea class="form-control" rows="3" placeholder="Additional instructions..."></textarea></div>
+              <button class="btn btn-primary w-full" onclick="showToast('Prescription saved and sent to pharmacy!', 'success')">Issue Prescription</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ NOTES ═══ -->
+      <div id="section-notes" class="hidden">
+        <div class="page-header"><div class="breadcrumb">Doctor › <span>Clinical Notes</span></div><h1>Clinical Notes</h1></div>
+        <div class="grid-main-side">
+          <div>
+            <div class="card mb-16">
+              <div class="card-header"><span class="card-title">Add Clinical Note</span></div>
+              <div class="card-body">
+                <div class="form-group"><label class="form-label">Patient</label><select class="form-control" id="notePatient"></select></div>
+                <div class="form-group"><label class="form-label">Note Type</label>
+                  <select class="form-control"><option>Consultation Note</option><option>Follow-up</option><option>Emergency Note</option><option>Discharge Summary</option></select>
+                </div>
+                <div class="form-group"><label class="form-label">Clinical Note</label><textarea class="form-control" rows="5" placeholder="Enter detailed clinical notes..."></textarea></div>
+                <button class="btn btn-primary" onclick="showToast('Note saved!', 'success')">Save Note</button>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Recent Notes</span></div>
+            <div class="card-body" id="notesList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ TELEMEDICINE ═══ -->
+      <div id="section-telemedicine" class="hidden">
+        <div class="page-header"><div class="breadcrumb">Doctor › <span>Telemedicine</span></div><h1>Telemedicine Console</h1></div>
+        <div class="alert-banner info-alert mb-16">📹 Video consultation platform. Connect with patients on remote trains or at distant stations.</div>
+        <div class="grid-3">
+          <div class="card" style="cursor:pointer" onclick="showToast('Initiating call with Rajesh Kumar...', 'info')">
+            <div class="card-body text-center">
+              <div style="font-size:36px;margin-bottom:8px">📞</div>
+              <div class="card-title">Rajesh Kumar</div>
+              <div style="font-size:12px;color:var(--railway-muted);margin-top:4px">P001 · Train 12302</div>
+              <div class="badge stable" style="margin-top:8px">Available</div>
+            </div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="showToast('Initiating emergency call with Sunita Devi...', 'error')">
+            <div class="card-body text-center">
+              <div style="font-size:36px;margin-bottom:8px">🆘</div>
+              <div class="card-title">Sunita Devi</div>
+              <div style="font-size:12px;color:var(--railway-muted);margin-top:4px">P002 · Train 12951</div>
+              <div class="badge critical" style="margin-top:8px">Critical — Connect Now</div>
+            </div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="showToast('Initiating call with Amit Singh...', 'info')">
+            <div class="card-body text-center">
+              <div style="font-size:36px;margin-bottom:8px">📞</div>
+              <div class="card-title">Amit Singh</div>
+              <div style="font-size:12px;color:var(--railway-muted);margin-top:4px">P003 · Train 12627</div>
+              <div class="badge stable" style="margin-top:8px">Available</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SCHEDULE ═══ -->
+      <div id="section-schedule" class="hidden">
+        <div class="page-header"><div class="breadcrumb">Doctor › <span>Schedule</span></div><h1>My Schedule</h1></div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">This Week — Dr. Meera Sharma</span></div>
+          <div class="card-body" id="weekSchedule"></div>
+        </div>
+      </div>
+
+      <!-- ═══ DRUG REFERENCE ═══ -->
+      <div id="section-drugref" class="hidden">
+        <div class="page-header"><div class="breadcrumb">Doctor › <span>Drug Reference</span></div><h1>Drug Reference</h1></div>
+        <div class="search-box mb-16" style="width:100%"><span class="search-icon">🔍</span><input type="text" placeholder="Search drug name..." style="width:100%" oninput="filterTable('drugTable', this.value)"></div>
+        <div class="card"><div class="card-body" style="padding:0">
+          <table class="data-table" id="drugTable">
+            <thead><tr><th>Drug Name</th><th>Class</th><th>Typical Dose</th><th>Frequency</th><th>Cautions</th></tr></thead>
+            <tbody>
+              <tr><td>Aspirin 75mg</td><td>Antiplatelet</td><td>75–150 mg</td><td>Once daily</td><td>GI bleed risk</td></tr>
+              <tr><td>Metformin 500mg</td><td>Antidiabetic</td><td>500–1000 mg</td><td>Twice daily</td><td>Renal impairment</td></tr>
+              <tr><td>Amlodipine 5mg</td><td>CCB</td><td>5–10 mg</td><td>Once daily</td><td>Ankle oedema</td></tr>
+              <tr><td>Atenolol 50mg</td><td>Beta Blocker</td><td>25–100 mg</td><td>Once daily</td><td>Asthma, bradycardia</td></tr>
+              <tr><td>Losartan 50mg</td><td>ARB</td><td>50–100 mg</td><td>Once daily</td><td>Hyperkalemia, pregnancy</td></tr>
+              <tr><td>Paracetamol 500mg</td><td>Analgesic/Antipyretic</td><td>500–1000 mg</td><td>4–6 hourly PRN</td><td>Liver disease</td></tr>
+              <tr><td>ORS Sachets</td><td>Electrolyte</td><td>1 sachet / 200ml water</td><td>As required</td><td>—</td></tr>
+              <tr><td>Sorbitrate 5mg SL</td><td>Nitrate</td><td>5 mg SL</td><td>PRN angina</td><td>Hypotension</td></tr>
+            </tbody>
+          </table>
+        </div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Prescribe Modal -->
+<div class="modal-overlay" id="prescribeModal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">💊 Issue Prescription</span><span class="modal-close">✕</span></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Diagnosis</label><input class="form-control" placeholder="Diagnosis"></div>
+      <div class="form-group"><label class="form-label">Medicine 1</label><input class="form-control" placeholder="Drug, dose, frequency"></div>
+      <div class="form-group"><label class="form-label">Medicine 2</label><input class="form-control" placeholder="Drug, dose, frequency"></div>
+      <div class="form-group"><label class="form-label">Instructions</label><textarea class="form-control" rows="2" placeholder="Special instructions..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" data-dismiss="modal">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal('prescribeModal');showToast('Prescription issued!','success')">Issue</button>
+    </div>
+  </div>
+</div>
+
+<!-- Notes Modal -->
+<div class="modal-overlay" id="notesModal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">📝 Add Clinical Note</span><span class="modal-close">✕</span></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Note</label><textarea class="form-control" rows="5" placeholder="Clinical observation..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" data-dismiss="modal">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal('notesModal');showToast('Note saved!','success')">Save</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  const sections = ['dashboard','patients','monitor','prescriptions','notes','telemedicine','schedule','drugref'];
+  const titles = { dashboard:'Doctor <span>Dashboard</span>', patients:'My <span>Patients</span>', monitor:'Live <span>Monitor</span>', prescriptions:'<span>Prescriptions</span>', notes:'Clinical <span>Notes</span>', telemedicine:'<span>Telemedicine</span>', schedule:'My <span>Schedule</span>', drugref:'Drug <span>Reference</span>' };
+
+  function showSection(name) {
+    sections.forEach(s => { const el = document.getElementById('section-'+s); if (el) el.classList.toggle('hidden', s !== name); });
+    document.getElementById('topbarTitle').innerHTML = titles[name] || name;
+    document.querySelectorAll('.nav-item').forEach(i => {
+      i.classList.remove('active');
+      if (i.getAttribute('onclick') && i.getAttribute('onclick').includes(`'${name}'`)) i.classList.add('active');
+    });
+  }
+
+  // ─── PATIENT TABLE ───
+  function renderPatientTable() {
+    const t = document.getElementById('ptTable');
+    if (!t) return;
+    t.innerHTML = `<thead><tr><th>ID</th><th>Name</th><th>Age</th><th>Train/Seat</th><th>Condition</th><th>BP</th><th>Pulse</th><th>SpO2</th><th>Status</th><th>Action</th></tr></thead><tbody>` +
+      MockData.patients.map(p => `<tr>
+        <td>${p.id}</td>
+        <td><span class="patient-status-dot dot-${p.status}"></span>${p.name}</td>
+        <td>${p.age}/${p.gender}</td>
+        <td style="font-size:11px">${p.train}<br><span style="color:var(--railway-muted)">${p.seat}</span></td>
+        <td>${p.condition}</td>
+        <td style="font-family:'Share Tech Mono',monospace;font-size:12px">${p.bp}</td>
+        <td style="font-family:'Share Tech Mono',monospace;font-size:12px">${p.pulse}</td>
+        <td style="font-family:'Share Tech Mono',monospace;font-size:12px;color:${p.spo2<94?'var(--railway-red)':'var(--railway-green)'}">${p.spo2}%</td>
+        <td><span class="badge ${p.status} dot">${p.status.toUpperCase()}</span></td>
+        <td>
+          <button class="btn btn-primary btn-sm" onclick="showSection('monitor');selectPatient('${p.id}')">Monitor</button>
+        </td>
+      </tr>`).join('') + '</tbody>';
+  }
+
+  // ─── MONITORING ───
+  let activeChart = null;
+  let chartData = [];
+  let activePatientId = null;
+
+  function selectPatient(id) {
+    activePatientId = id;
+    vitalsSimulator.stopAll();
+    const p = MockData.patients.find(x => x.id === id);
+    if (!p) return;
+
+    document.getElementById('monitorPatientName').textContent = p.name;
+    document.getElementById('monitorPatientTrain').textContent = p.train;
+
+    document.getElementById('v_pulse').textContent = p.pulse;
+    document.getElementById('v_bp').textContent = p.bp;
+    document.getElementById('v_spo2').textContent = p.spo2 + '%';
+    document.getElementById('v_temp').textContent = p.temp + '°F';
+
+    document.getElementById('monitorPatientDetails').innerHTML = `
+      <div style="margin-bottom:8px"><strong style="color:var(--railway-white)">${p.name}</strong> · ${p.age}/${p.gender}</div>
+      <div style="margin-bottom:4px">📋 Condition: <span style="color:var(--railway-white)">${p.condition}</span></div>
+      <div style="margin-bottom:4px">🚆 Train: ${p.train}</div>
+      <div style="margin-bottom:4px">💺 Seat: ${p.seat}</div>
+      <div style="margin-bottom:4px">📞 Phone: ${p.phone}</div>
+      <div style="margin-bottom:8px">🗺️ Zone: ${p.zone}</div>
+      <span class="badge ${p.status} dot">${p.status.toUpperCase()}</span>
+    `;
+
+    chartData = generateVitalData(p.pulse, 12, 30);
+    renderVitalsChart(chartData);
+
+    vitalsSimulator.start(id, (v) => {
+      const pulse = document.getElementById('v_pulse');
+      const bp = document.getElementById('v_bp');
+      const spo2 = document.getElementById('v_spo2');
+      const temp = document.getElementById('v_temp');
+      if (pulse) { pulse.textContent = v.pulse; if (p.status === 'critical') { pulse.classList.add('flash'); setTimeout(() => pulse.classList.remove('flash'), 500); } }
+      if (bp) bp.textContent = v.bp;
+      if (spo2) { spo2.textContent = v.spo2 + '%'; spo2.style.color = v.spo2 < 94 ? 'var(--railway-red)' : 'var(--railway-green)'; }
+      if (temp) temp.textContent = v.temp + '°F';
+      chartData.push(v.pulse);
+      if (chartData.length > 30) chartData.shift();
+      if (activeChart) {
+        activeChart.data.datasets[0].data = [...chartData];
+        activeChart.update('none');
+      }
+    });
+  }
+
+  function renderVitalsChart(data) {
+    const ctx = document.getElementById('vitalsChart');
+    if (!ctx) return;
+    if (activeChart) activeChart.destroy();
+    activeChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: data.map((_, i) => ''),
+        datasets: [{ data, borderColor: '#4cc9f0', backgroundColor: 'rgba(76,201,240,0.06)', tension: 0.4, fill: true, pointRadius: 0, borderWidth: 2 }]
+      },
+      options: {
+        responsive: true, animation: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(30,58,95,0.4)' }, ticks: { display: false } },
+          y: { grid: { color: 'rgba(30,58,95,0.4)' }, ticks: { color: '#8fb3c9', font: { family: 'Share Tech Mono', size: 11 } } }
+        }
+      }
+    });
+  }
+
+  function triggerEmergency() {
+    showToast('🚨 Emergency Alert sent to Zone Control & Nearest Ambulance!', 'error', 5000);
+  }
+
+  function filterTable(id, q) {
+    document.querySelectorAll(`#${id} tbody tr`).forEach(r => {
+      r.style.display = r.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+    });
+  }
+
+  function filterByStatus(status) {
+    document.querySelectorAll('#ptTable tbody tr').forEach(r => {
+      r.style.display = !status || r.textContent.toLowerCase().includes(status) ? '' : 'none';
+    });
+  }
+
+  function renderPatientQueue() {
+    const el = document.getElementById('patientQueue');
+    if (!el) return;
+    el.innerHTML = MockData.patients.map(p => `
+      <div class="patient-card" onclick="showSection('monitor');selectPatient('${p.id}')">
+        <div class="patient-avatar">${p.name.charAt(0)}</div>
+        <div class="patient-info">
+          <div class="patient-name"><span class="patient-status-dot dot-${p.status}"></span>${p.name} · ${p.age}/${p.gender}</div>
+          <div class="patient-meta">${p.condition} · ${p.train}</div>
+        </div>
+        <span class="badge ${p.status}">${p.status.toUpperCase()}</span>
+      </div>`).join('');
+  }
+
+  function renderMonitorList() {
+    const el = document.getElementById('monitorPatientList');
+    if (!el) return;
+    el.innerHTML = MockData.patients.map(p => `
+      <div class="patient-card" onclick="selectPatient('${p.id}')">
+        <div class="patient-avatar" style="background:${p.status==='critical'?'linear-gradient(135deg,#e63946,#9d0208)':p.status==='warning'?'linear-gradient(135deg,#f4a261,#e76f51)':'linear-gradient(135deg,#2ec4b6,#0077b6)'}">${p.name.charAt(0)}</div>
+        <div class="patient-info">
+          <div class="patient-name">${p.name}</div>
+          <div class="patient-meta">SpO2: ${p.spo2}% · Pulse: ${p.pulse}</div>
+        </div>
+        <span class="badge ${p.status} dot">${p.status.toUpperCase()}</span>
+      </div>`).join('');
+  }
+
+  function renderScheduleTimeline() {
+    const el = document.getElementById('scheduleTimeline');
+    if (!el) return;
+    const items = [
+      { time: '08:00', title: 'Shift Start', desc: 'Northern Zone Duty', type: 'active' },
+      { time: '09:30', title: 'Patient Round', desc: 'Train 12302 Howrah Rajdhani', type: 'active' },
+      { time: '11:00', title: 'Telemedicine', desc: 'Scheduled consultations x3', type: 'active' },
+      { time: '13:00', title: 'Lunch Break', desc: '1 hour break', type: '' },
+      { time: '14:00', title: 'OPD Session', desc: 'New Delhi Station Dispensary', type: '' },
+      { time: '16:00', title: 'Emergency Review', desc: 'Case debrief', type: '' },
+      { time: '17:00', title: 'Shift End', desc: 'Hand over to evening doctor', type: '' },
+    ];
+    el.innerHTML = items.map(i => `
+      <div class="timeline-item ${i.type}">
+        <div class="timeline-time">${i.time}</div>
+        <div class="timeline-title">${i.title}</div>
+        <div class="timeline-desc">${i.desc}</div>
+      </div>`).join('');
+  }
+
+  function renderAlertList() {
+    const el = document.getElementById('alertList');
+    if (!el) return;
+    const alerts = [
+      { type: 'critical', icon: '🚨', title: 'SpO2 Critical', desc: 'Sunita Devi — SpO2 91%', time: '09:14' },
+      { type: 'critical', icon: '🚨', title: 'Cardiac Alert', desc: 'Mohan Lal — HR 112 bpm', time: '09:01' },
+      { type: 'info', icon: '💊', title: 'Medicine Due', desc: 'Rajesh Kumar — BP medication', time: '08:30' },
+    ];
+    el.innerHTML = alerts.map(a => `
+      <div class="notif-item ${a.type}">
+        <div class="notif-icon">${a.icon}</div>
+        <div class="notif-content">
+          <div class="notif-title">${a.title}</div>
+          <div class="notif-desc">${a.desc}</div>
+          <div class="notif-time">${a.time} today</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderPrescriptions() {
+    const tbody = document.getElementById('prescrTable');
+    if (!tbody) return;
+    const data = [
+      { date: 'Today 09:15', patient: 'Rajesh Kumar', meds: 'Amlodipine 5mg, Aspirin 75mg', dur: '30 days' },
+      { date: 'Today 08:40', patient: 'Kavitha Reddy', meds: 'Metformin 500mg', dur: '90 days' },
+      { date: 'Yesterday', patient: 'Priya Patel', meds: 'Paracetamol 500mg', dur: '3 days' },
+    ];
+    tbody.innerHTML = data.map(r => `<tr>
+      <td style="font-size:12px">${r.date}</td><td>${r.patient}</td><td style="font-size:12px">${r.meds}</td><td>${r.dur}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="showToast('Prescription printed!','info')">Print</button></td>
+    </tr>`).join('');
+
+    const sel = document.getElementById('prescrPatient');
+    if (sel) sel.innerHTML = MockData.patients.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  }
+
+  function renderNotes() {
+    const el = document.getElementById('notesList');
+    if (!el) return;
+    el.innerHTML = [
+      { patient: 'Sunita Devi', type: 'Emergency Note', note: 'Patient presenting with chest pain and shortness of breath. SpO2 dropped to 91%. Initiated oxygen support. ECG shows ST changes. Advised nearest station hospital admission.', time: 'Today 09:14' },
+      { patient: 'Rajesh Kumar', type: 'Consultation', note: 'BP: 148/92. Long-standing hypertension not adequately controlled. Modified medication — increased Amlodipine to 10mg. Lifestyle counseling given.', time: 'Today 09:32' },
+    ].map(n => `
+      <div class="mb-16">
+        <div style="font-size:12px;color:var(--railway-muted);margin-bottom:4px">${n.time} · <strong style="color:var(--railway-white)">${n.patient}</strong> · <span class="badge info">${n.type}</span></div>
+        <div class="consult-note">${n.note}</div>
+      </div>`).join('');
+
+    const sel = document.getElementById('notePatient');
+    if (sel) sel.innerHTML = MockData.patients.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  }
+
+  function renderWeekSchedule() {
+    const el = document.getElementById('weekSchedule');
+    if (!el) return;
+    const days = [
+      { day: 'MON 09', slots: ['<div class="roster-slot morning">08:00 – 14:00 Morning Shift</div>'] },
+      { day: 'TUE 10', slots: ['<div class="roster-slot morning">08:00 – 14:00 Morning Shift</div>'] },
+      { day: 'WED 11', slots: ['<div class="roster-slot">OFF</div>'] },
+      { day: 'THU 12', slots: ['<div class="roster-slot afternoon">14:00 – 20:00 Afternoon Shift</div>'] },
+      { day: 'FRI 13', slots: ['<div class="roster-slot afternoon">14:00 – 20:00 Afternoon Shift</div>'] },
+      { day: 'SAT 14', slots: ['<div class="roster-slot morning">08:00 – 14:00 Morning Shift</div>'] },
+      { day: 'SUN 15', slots: ['<div class="roster-slot">OFF</div>'] },
+    ];
+    el.innerHTML = days.map(d => `<div class="roster-day"><div class="roster-day-label">${d.day}</div><div class="roster-slots">${d.slots.join('')}</div></div>`).join('');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    renderPatientQueue();
+    renderPatientTable();
+    renderMonitorList();
+    renderScheduleTimeline();
+    renderAlertList();
+    renderPrescriptions();
+    renderNotes();
+    renderWeekSchedule();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Panel — Railway HMS</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🚆</div>
+      <div class="logo-text">Railway HMS<span>Staff Portal</span></div>
+    </div>
+    <div class="sidebar-role-badge">PARAMEDIC / NURSE</div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">My Duties</div>
+      <a class="nav-item active" href="#" onclick="showSection('dashboard')"><span class="nav-icon">📊</span> Dashboard</a>
+      <a class="nav-item" href="#" onclick="showSection('patients')"><span class="nav-icon">🧑</span> Assigned Patients <span class="nav-badge">3</span></a>
+      <a class="nav-item" href="#" onclick="showSection('emergencies')"><span class="nav-icon">🚨</span> Emergencies <span class="nav-badge">2</span></a>
+      <a class="nav-item" href="#" onclick="showSection('vitals')"><span class="nav-icon">❤️</span> Record Vitals</a>
+      <div class="nav-section-label">Operations</div>
+      <a class="nav-item" href="#" onclick="showSection('roster')"><span class="nav-icon">📅</span> Duty Roster</a>
+      <a class="nav-item" href="#" onclick="showSection('inventory')"><span class="nav-icon">💊</span> Med Inventory</a>
+      <a class="nav-item" href="#" onclick="showSection('reports')"><span class="nav-icon">📋</span> My Reports</a>
+      <div class="nav-section-label">Communication</div>
+      <a class="nav-item" href="#" onclick="showSection('announcements')"><span class="nav-icon">📢</span> Notices</a>
+      <a class="nav-item" href="index.html"><span class="nav-icon">🔓</span> Logout</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar" style="background:linear-gradient(135deg,#f4a261,#e76f51)">RY</div>
+        <div class="user-info">
+          <div class="user-name">Ramesh Yadav</div>
+          <div class="user-role">EMP-6631 · Paramedic · Northern</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="topbar">
+      <div class="topbar-title" id="topbarTitle">Staff <span>Dashboard</span></div>
+      <div class="topbar-actions">
+        <div class="live-indicator"><div class="live-dot"></div>ON DUTY</div>
+        <div class="btn-icon" onclick="showToast('2 emergency alerts pending!','error')">🔔<div class="notification-dot"></div></div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--railway-blue)" id="liveClock">--:--:--</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- ═══ DASHBOARD ═══ -->
+      <div id="section-dashboard">
+        <div class="page-header">
+          <div class="breadcrumb">Staff › <span>Dashboard</span></div>
+          <h1>Welcome, Ramesh</h1>
+          <p>Northern Zone · Morning Shift · <span style="color:var(--railway-amber)">3 patients assigned</span></p>
+        </div>
+
+        <div class="alert-banner emergency mb-16">
+          🚨 <strong>EMERGENCY:</strong> Cardiac case on Train 12951. Report to Duty Doctor immediately or call Dr. Arvind Mehta.
+          <button class="btn btn-danger btn-sm" style="margin-left:auto" onclick="showToast('Emergency acknowledged! Reporting to Dr. Mehta.','warning')">Acknowledge</button>
+        </div>
+
+        <div class="stats-grid mb-24">
+          <div class="stat-card red"><div class="stat-label">Active Emergencies</div><div class="stat-value">2</div><div class="stat-icon">🚨</div></div>
+          <div class="stat-card amber"><div class="stat-label">My Patients</div><div class="stat-value">3</div><div class="stat-icon">🧑</div></div>
+          <div class="stat-card green"><div class="stat-label">Vitals Recorded Today</div><div class="stat-value">9</div><div class="stat-icon">❤️</div></div>
+          <div class="stat-card"><div class="stat-label">Medicines Dispensed</div><div class="stat-value">14</div><div class="stat-icon">💊</div></div>
+        </div>
+
+        <div class="grid-main-side mb-24">
+          <div class="card">
+            <div class="card-header"><span class="card-title">My Assigned Patients</span></div>
+            <div class="card-body" style="padding:12px" id="staffPatients"></div>
+          </div>
+          <div>
+            <div class="card mb-16">
+              <div class="card-header"><span class="card-title">Today's Tasks</span></div>
+              <div class="card-body" id="taskList"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">Quick Contacts</span></div>
+              <div class="card-body" id="contactList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PATIENTS ═══ -->
+      <div id="section-patients" class="hidden">
+        <div class="page-header"><div class="breadcrumb">Staff › <span>Patients</span></div><h1>Assigned Patients</h1></div>
+        <div class="card"><div class="card-body" style="padding:0">
+          <table class="data-table" id="staffPatTable"></table>
+        </div></div>
+      </div>
+
+      <!-- ═══ EMERGENCIES ═══ -->
+      <div id="section-emergencies" class="hidden">
+        <div class="page-header"><div class="breadcrumb">Staff › <span>Emergencies</span></div><h1>Emergency Response</h1></div>
+        <div class="alert-banner emergency mb-16">🚨 2 active emergencies require paramedic response</div>
+        <div class="card mb-16">
+          <div class="card-header"><span class="card-title">Emergency Protocols</span></div>
+          <div class="card-body">
+            <div class="grid-3">
+              <div class="card" style="cursor:pointer;border-color:rgba(230,57,70,0.3)" onclick="showToast('Cardiac protocol activated!','error')">
+                <div class="card-body text-center"><div style="font-size:28px">❤️</div><div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px;color:var(--railway-red)">Cardiac Emergency</div></div>
+              </div>
+              <div class="card" style="cursor:pointer" onclick="showToast('Breathing protocol activated!','warning')">
+                <div class="card-body text-center"><div style="font-size:28px">🫁</div><div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px">Breathing Distress</div></div>
+              </div>
+              <div class="card" style="cursor:pointer" onclick="showToast('Trauma protocol activated!','warning')">
+                <div class="card-body text-center"><div style="font-size:28px">🩹</div><div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px">Trauma / Injury</div></div>
+              </div>
+              <div class="card" style="cursor:pointer" onclick="showToast('Diabetic protocol activated!','warning')">
+                <div class="card-body text-center"><div style="font-size:28px">🩸</div><div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px">Diabetic Emergency</div></div>
+              </div>
+              <div class="card" style="cursor:pointer" onclick="showToast('Seizure protocol activated!','warning')">
+                <div class="card-body text-center"><div style="font-size:28px">⚡</div><div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px">Seizure</div></div>
+              </div>
+              <div class="card" style="cursor:pointer" onclick="showToast('Ambulance requested!','info')">
+                <div class="card-body text-center"><div style="font-size:28px">🚑</div><div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px">Request Ambulance</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card"><div class="card-header"><span class="card-title">Active Cases</span></div>
+          <div class="card-body" style="padding:0">
+            <table class="data-table"><thead><tr><th>ID</th><th>Patient</th><th>Train</th><th>Type</th><th>Priority</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="staffEmergTable"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ RECORD VITALS ═══ -->
+      <div id="section-vitals" class="hidden">
+        <div class="page-header"><div class="breadcrumb">Staff › <span>Record Vitals</span></div><h1>Record Patient Vitals</h1></div>
+        <div class="grid-main-side">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Enter Vitals</span></div>
+            <div class="card-body">
+              <div class="form-group"><label class="form-label">Select Patient</label>
+                <select class="form-control" id="vitalPatient"></select>
+              </div>
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">Blood Pressure (mmHg)</label><input class="form-control" placeholder="e.g. 120/80"></div>
+                <div class="form-group"><label class="form-label">Heart Rate (bpm)</label><input class="form-control" type="number" placeholder="e.g. 72"></div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">SpO2 (%)</label><input class="form-control" type="number" placeholder="e.g. 98"></div>
+                <div class="form-group"><label class="form-label">Temperature (°F)</label><input class="form-control" type="number" placeholder="e.g. 98.6"></div>
+              </div>
+              <div class="form-group"><label class="form-label">Weight (kg)</label><input class="form-control" type="number" placeholder="Optional"></div>
+              <div class="form-group"><label class="form-label">Notes / Observations</label><textarea class="form-control" rows="3" placeholder="Any observations..."></textarea></div>
+              <button class="btn btn-primary w-full" onclick="showToast('Vitals recorded and sent to doctor!','success')">✅ Save Vitals</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Recent Readings</span></div>
+            <div class="card-body" id="recentReadings"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ ROSTER ═══ -->
+      <div id="section-roster" class="hidden">
+        <div class="page-header"><div class="breadcrumb">Staff › <span>Duty Roster</span></div><h1>Duty Roster</h1></div>
+        <div class="card mb-16">
+          <div class="card-header"><span class="card-title">My Schedule — June 2025</span><span class="badge stable">Morning Shift Default</span></div>
+          <div class="card-body" id="myRoster"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Zone Staff Roster</span></div>
+          <div class="card-body" style="padding:0">
+            <table class="data-table"><thead><tr><th>Staff</th><th>Role</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead>
+            <tbody id="zoneRosterTable"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ INVENTORY ═══ -->
+      <div id="section-inventory" class="hidden">
+        <div class="page-header"><div class="breadcrumb">Staff › <span>Medicine Inventory</span></div><h1>Medicine Inventory</h1></div>
+        <div class="alert-banner info-alert mb-16">💊 <strong>2 medicines are running low.</strong> Please initiate an indent request via the Pharmacist.</div>
+        <div class="card"><div class="card-body" style="padding:0">
+          <table class="data-table">
+            <thead><tr><th>Medicine Name</th><th>Stock</th><th>Threshold</th><th>Location</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="inventoryTable"></tbody>
+          </table>
+        </div></div>
+      </div>
+
+      <!-- ═══ REPORTS ═══ -->
+      <div id="section-reports" class="hidden">
+        <div class="page-header"><div class="breadcrumb">Staff › <span>My Reports</span></div><h1>My Reports</h1></div>
+        <div class="card mb-16">
+          <div class="card-header"><span class="card-title">Submit Daily Report</span></div>
+          <div class="card-body">
+            <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-control"></div>
+            <div class="form-group"><label class="form-label">Patients Attended</label><input type="number" class="form-control" placeholder="Number of patients"></div>
+            <div class="form-group"><label class="form-label">Emergencies Handled</label><input type="number" class="form-control" placeholder="Emergency cases"></div>
+            <div class="form-group"><label class="form-label">Medicines Dispensed</label><input type="number" class="form-control" placeholder="Units dispensed"></div>
+            <div class="form-group"><label class="form-label">Report Summary</label><textarea class="form-control" rows="4" placeholder="Summary of today's activities..."></textarea></div>
+            <button class="btn btn-primary" onclick="showToast('Daily report submitted!','success')">Submit Report</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ ANNOUNCEMENTS ═══ -->
+      <div id="section-announcements" class="hidden">
+        <div class="page-header"><div class="breadcrumb">Staff › <span>Notices</span></div><h1>Notices & Announcements</h1></div>
+        <div class="card"><div class="card-body" id="staffAnnList"></div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  const sections = ['dashboard','patients','emergencies','vitals','roster','inventory','reports','announcements'];
+  const titles = { dashboard:'Staff <span>Dashboard</span>', patients:'Assigned <span>Patients</span>', emergencies:'Emergency <span>Response</span>', vitals:'Record <span>Vitals</span>', roster:'Duty <span>Roster</span>', inventory:'Medicine <span>Inventory</span>', reports:'My <span>Reports</span>', announcements:'Notices <span>& Announcements</span>' };
+
+  function showSection(name) {
+    sections.forEach(s => { const el = document.getElementById('section-'+s); if (el) el.classList.toggle('hidden', s !== name); });
+    document.getElementById('topbarTitle').innerHTML = titles[name] || name;
+    document.querySelectorAll('.nav-item').forEach(i => {
+      i.classList.remove('active');
+      if (i.getAttribute('onclick') && i.getAttribute('onclick').includes(`'${name}'`)) i.classList.add('active');
+    });
+  }
+
+  function renderStaffPatients() {
+    const el = document.getElementById('staffPatients');
+    if (!el) return;
+    MockData.patients.slice(0, 3).forEach(p => {
+      el.innerHTML += `
+      <div class="patient-card" onclick="showSection('vitals')">
+        <div class="patient-avatar" style="background:${p.status==='critical'?'linear-gradient(135deg,#e63946,#9d0208)':p.status==='warning'?'linear-gradient(135deg,#f4a261,#e76f51)':'linear-gradient(135deg,#2ec4b6,#0077b6)'}">${p.name.charAt(0)}</div>
+        <div class="patient-info">
+          <div class="patient-name">${p.name} · ${p.age}/${p.gender}</div>
+          <div class="patient-meta">BP: ${p.bp} · SpO2: ${p.spo2}% · Pulse: ${p.pulse}</div>
+        </div>
+        <span class="badge ${p.status} dot">${p.status.toUpperCase()}</span>
+      </div>`;
+    });
+  }
+
+  function renderTaskList() {
+    const el = document.getElementById('taskList');
+    if (!el) return;
+    const tasks = [
+      { done: true, label: 'Record vitals — Rajesh Kumar (P001)' },
+      { done: false, label: 'Administer medication — Sunita Devi (P002)' },
+      { done: false, label: 'Blood pressure check — Mohan Lal (P005)' },
+      { done: true, label: 'Morning rounds with Dr. Sharma' },
+      { done: false, label: 'Update daily register' },
+    ];
+    el.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px">` +
+      tasks.map(t => `
+        <div style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer" onclick="this.querySelector('.chk').classList.toggle('checked');showToast('Task updated!','success')">
+          <div class="chk" style="width:16px;height:16px;border-radius:3px;border:2px solid ${t.done?'var(--railway-green)':'var(--railway-border)'};background:${t.done?'var(--railway-green)':'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0">${t.done?'✓':''}</div>
+          <span style="color:${t.done?'var(--railway-muted)':'var(--railway-white)'};text-decoration:${t.done?'line-through':'none'}">${t.label}</span>
+        </div>`).join('') + '</div>';
+  }
+
+  function renderContacts() {
+    const el = document.getElementById('contactList');
+    if (!el) return;
+    const contacts = [
+      { name: 'Dr. Meera Sharma', role: 'Duty Doctor', phone: '9811000001' },
+      { name: 'Zone Emergency', role: 'Control Room', phone: '1800-111-139' },
+      { name: 'Railway Ambulance', role: 'Emergency Transport', phone: '9812345678' },
+    ];
+    el.innerHTML = contacts.map(c => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(30,58,95,0.4);font-size:13px">
+        <div><div style="color:var(--railway-white);font-weight:500">${c.name}</div><div style="color:var(--railway-muted);font-size:11px">${c.role}</div></div>
+        <button class="btn btn-ghost btn-sm" onclick="showToast('Calling ${c.name}...','info')">📞 Call</button>
+      </div>`).join('');
+  }
+
+  function renderStaffPatTable() {
+    const t = document.getElementById('staffPatTable');
+    if (!t) return;
+    t.innerHTML = `<thead><tr><th>ID</th><th>Name</th><th>Age/G</th><th>Train</th><th>Condition</th><th>BP</th><th>SpO2</th><th>Status</th><th>Action</th></tr></thead><tbody>` +
+      MockData.patients.slice(0,3).map(p => `<tr>
+        <td>${p.id}</td><td>${p.name}</td><td>${p.age}/${p.gender}</td>
+        <td style="font-size:11px">${p.train}</td><td>${p.condition}</td>
+        <td style="font-family:'Share Tech Mono',monospace;font-size:12px">${p.bp}</td>
+        <td style="font-family:'Share Tech Mono',monospace;font-size:12px;color:${p.spo2<94?'var(--railway-red)':'var(--railway-green)'}">${p.spo2}%</td>
+        <td><span class="badge ${p.status} dot">${p.status.toUpperCase()}</span></td>
+        <td><button class="btn btn-primary btn-sm" onclick="showSection('vitals')">Record Vitals</button></td>
+      </tr>`).join('') + '</tbody>';
+  }
+
+  function renderEmergencyTable() {
+    const tbody = document.getElementById('staffEmergTable');
+    if (!tbody) return;
+    tbody.innerHTML = MockData.emergencies.map(e => `<tr>
+      <td>${e.id}</td><td>${e.patient}</td><td style="font-size:11px">${e.train}</td><td>${e.type}</td>
+      <td><span class="badge ${e.priority==='CRITICAL'?'critical':'warning'}">${e.priority}</span></td>
+      <td><span class="badge ${e.status==='active'?'critical dot':e.status==='responding'?'warning dot':'stable dot'}">${e.status.toUpperCase()}</span></td>
+      <td><button class="btn btn-danger btn-sm" onclick="showToast('Responding to ${e.patient}!','warning')">Respond</button></td>
+    </tr>`).join('');
+  }
+
+  function renderVitalPatient() {
+    const sel = document.getElementById('vitalPatient');
+    if (!sel) return;
+    sel.innerHTML = MockData.patients.slice(0,3).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  }
+
+  function renderRecentReadings() {
+    const el = document.getElementById('recentReadings');
+    if (!el) return;
+    el.innerHTML = [
+      { patient: 'Rajesh Kumar', time: '09:15', bp: '148/92', spo2: '96%', pulse: '88' },
+      { patient: 'Sunita Devi', time: '09:02', bp: '180/110', spo2: '91%', pulse: '112' },
+      { patient: 'Kavitha Reddy', time: '08:30', bp: '128/84', spo2: '98%', pulse: '76' },
+    ].map(r => `
+      <div style="padding:10px;background:var(--railway-mid);border-radius:4px;margin-bottom:8px;border:1px solid var(--railway-border)">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <strong style="font-size:13px;color:var(--railway-white)">${r.patient}</strong>
+          <span style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--railway-muted)">${r.time}</span>
+        </div>
+        <div style="font-size:12px;color:var(--railway-muted);font-family:'Share Tech Mono',monospace">
+          BP: ${r.bp} | SpO2: ${r.spo2} | HR: ${r.pulse} bpm
+        </div>
+      </div>`).join('');
+  }
+
+  function renderMyRoster() {
+    const el = document.getElementById('myRoster');
+    if (!el) return;
+    const days = [
+      { day: 'Mon 09', type: 'morning', label: 'Morning 08:00–14:00' },
+      { day: 'Tue 10', type: 'morning', label: 'Morning 08:00–14:00' },
+      { day: 'Wed 11', type: '', label: 'OFF' },
+      { day: 'Thu 12', type: 'afternoon', label: 'Afternoon 14:00–20:00' },
+      { day: 'Fri 13', type: 'morning', label: 'Morning 08:00–14:00' },
+      { day: 'Sat 14', type: 'morning', label: 'Morning 08:00–14:00' },
+      { day: 'Sun 15', type: '', label: 'OFF' },
+    ];
+    el.innerHTML = days.map(d => `
+      <div class="roster-day">
+        <div class="roster-day-label">${d.day}</div>
+        <div class="roster-slots"><div class="roster-slot ${d.type}">${d.label}</div></div>
+      </div>`).join('');
+  }
+
+  function renderZoneRoster() {
+    const tbody = document.getElementById('zoneRosterTable');
+    if (!tbody) return;
+    const shift = s => s === 'M' ? '<span style="color:var(--railway-amber)">M</span>' : s === 'A' ? '<span style="color:var(--railway-blue)">A</span>' : s === 'N' ? '<span style="color:var(--railway-green)">N</span>' : '<span style="color:var(--railway-muted)">OFF</span>';
+    tbody.innerHTML = MockData.staff.map(s => `<tr>
+      <td>${s.name}</td><td>${s.role}</td>
+      <td>${shift('M')}</td><td>${shift('M')}</td><td>${shift('OFF')}</td>
+      <td>${shift('A')}</td><td>${shift('M')}</td><td>${shift('M')}</td><td>${shift('OFF')}</td>
+    </tr>`).join('');
+  }
+
+  function renderInventory() {
+    const tbody = document.getElementById('inventoryTable');
+    if (!tbody) return;
+    tbody.innerHTML = MockData.medicines.map(m => {
+      const pct = Math.round((m.qty / (m.threshold * 3)) * 100);
+      const low = m.qty < m.threshold;
+      return `<tr>
+        <td>${m.name}</td>
+        <td style="font-family:'Share Tech Mono',monospace;font-size:13px;color:${low?'var(--railway-red)':'var(--railway-white)'}">${m.qty}</td>
+        <td style="font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--railway-muted)">${m.threshold}</td>
+        <td>${m.location}</td>
+        <td><span class="badge ${low?'critical':'stable'} dot">${low?'LOW STOCK':'ADEQUATE'}</span></td>
+        <td><button class="btn btn-ghost btn-sm" onclick="showToast('Indent request sent!','info')">Request Indent</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderAnnouncements() {
+    const el = document.getElementById('staffAnnList');
+    if (!el) return;
+    el.innerHTML = MockData.announcements.map(a => `
+      <div class="notif-item ${a.priority==='high'?'critical':'info'}" style="margin-bottom:8px">
+        <div class="notif-icon">${a.priority==='high'?'🔴':'📢'}</div>
+        <div class="notif-content">
+          <div class="notif-title">${a.title}</div>
+          <div class="notif-desc">${a.body}</div>
+          <div class="notif-time">${a.date} · ${a.by}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    renderStaffPatients();
+    renderTaskList();
+    renderContacts();
+    renderStaffPatTable();
+    renderEmergencyTable();
+    renderVitalPatient();
+    renderRecentReadings();
+    renderMyRoster();
+    renderZoneRoster();
+    renderInventory();
+    renderAnnouncements();
+  });
+</script>
+</body>
+</html>

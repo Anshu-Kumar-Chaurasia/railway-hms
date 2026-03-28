@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CMO Dashboard — Railway HMS</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🚆</div>
+      <div class="logo-text">Railway HMS<span>CMO Portal</span></div>
+    </div>
+    <div class="sidebar-role-badge">CHIEF MEDICAL OFFICER</div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Executive</div>
+      <a class="nav-item active" href="#" onclick="showSection('dashboard')"><span class="nav-icon">📊</span> Executive Dashboard</a>
+      <a class="nav-item" href="#" onclick="showSection('emergencies')"><span class="nav-icon">🚨</span> Emergencies <span class="nav-badge">2</span></a>
+      <a class="nav-item" href="#" onclick="showSection('analytics')"><span class="nav-icon">📈</span> Health Analytics</a>
+      <div class="nav-section-label">Oversight</div>
+      <a class="nav-item" href="#" onclick="showSection('doctors')"><span class="nav-icon">🩺</span> Medical Staff</a>
+      <a class="nav-item" href="#" onclick="showSection('facilities')"><span class="nav-icon">🏥</span> Facilities</a>
+      <a class="nav-item" href="#" onclick="showSection('policy')"><span class="nav-icon">📜</span> Health Policies</a>
+      <div class="nav-section-label">Administration</div>
+      <a class="nav-item" href="#" onclick="showSection('reports')"><span class="nav-icon">📋</span> Official Reports</a>
+      <a class="nav-item" href="#" onclick="showSection('announcements')"><span class="nav-icon">📢</span> Advisories</a>
+      <a class="nav-item" href="index.html"><span class="nav-icon">🔓</span> Logout</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar" style="background:linear-gradient(135deg,#e63946,#9d0208)">CM</div>
+        <div class="user-info">
+          <div class="user-name">Dr. R. K. Gupta</div>
+          <div class="user-role">Chief Medical Officer — IR</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="topbar">
+      <div class="topbar-title" id="topbarTitle">CMO <span>Executive Dashboard</span></div>
+      <div class="topbar-actions">
+        <div class="live-indicator"><div class="live-dot"></div>NATIONAL OVERVIEW</div>
+        <div class="btn-icon">🔔<div class="notification-dot"></div></div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--railway-blue)" id="liveClock">--:--:--</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- ═══ DASHBOARD ═══ -->
+      <div id="section-dashboard">
+        <div class="page-header">
+          <div class="breadcrumb">CMO › <span>Executive Dashboard</span></div>
+          <h1>National Health Overview</h1>
+          <p>Indian Railways Health Services — Real-time performance across all 10 zones</p>
+        </div>
+
+        <div class="alert-banner emergency mb-16">
+          🚨 <strong>2 CRITICAL EMERGENCIES ACTIVE</strong> — Cardiac cases on 2 trains. Emergency response teams dispatched.
+        </div>
+
+        <div class="stats-grid mb-24">
+          <div class="stat-card red"><div class="stat-label">National Emergencies</div><div class="stat-value">2</div><div class="stat-sub"><span class="down">↑ Since 8AM</span></div><div class="stat-icon">🚨</div></div>
+          <div class="stat-card"><div class="stat-label">Total Medical Staff</div><div class="stat-value">2,840</div><div class="stat-sub">On-duty: 2,104</div><div class="stat-icon">👥</div></div>
+          <div class="stat-card green"><div class="stat-label">Facilities Operational</div><div class="stat-value">127<span style="font-size:16px;color:var(--railway-muted)">/134</span></div><div class="stat-sub"><span class="up">94.8% uptime</span></div><div class="stat-icon">🏥</div></div>
+          <div class="stat-card amber"><div class="stat-label">Patients This Month</div><div class="stat-value">18,420</div><div class="stat-sub"><span class="up">↑ 8.3% vs last month</span></div><div class="stat-icon">🧑</div></div>
+          <div class="stat-card"><div class="stat-label">Avg Response Time</div><div class="stat-value">4.2<span style="font-size:14px">min</span></div><div class="stat-sub"><span class="up">↓ 0.8min improvement</span></div><div class="stat-icon">⏱️</div></div>
+          <div class="stat-card"><div class="stat-label">Trains Monitored</div><div class="stat-value">312</div><div class="stat-sub">Live GPS + health tracking</div><div class="stat-icon">🚆</div></div>
+        </div>
+
+        <div class="grid-main-side mb-24">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Year-to-Date Patient Trends</span></div>
+            <div class="card-body"><canvas id="cmoVisitChart" height="200"></canvas></div>
+          </div>
+          <div>
+            <div class="card mb-16">
+              <div class="card-header"><span class="card-title">Zone Health Index</span></div>
+              <div class="card-body" id="zoneHealthIndex"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Top Conditions — June 2025</span></div>
+            <div class="card-body"><canvas id="conditionChart" height="180"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">KPI Summary</span></div>
+            <div class="card-body" id="kpiSummary"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ EMERGENCIES ═══ -->
+      <div id="section-emergencies" class="hidden">
+        <div class="page-header"><div class="breadcrumb">CMO › <span>Emergencies</span></div><h1>National Emergency Management</h1></div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Active & Recent Emergencies</span><button class="btn btn-danger btn-sm" onclick="showToast('National alert broadcast sent!','error')">📢 Broadcast Alert</button></div>
+          <div class="card-body" style="padding:0">
+            <table class="data-table">
+              <thead><tr><th>ID</th><th>Patient</th><th>Train</th><th>Type</th><th>Zone</th><th>Time</th><th>Response</th><th>Priority</th><th>Status</th></tr></thead>
+              <tbody id="cmoEmergTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ ANALYTICS ═══ -->
+      <div id="section-analytics" class="hidden">
+        <div class="page-header"><div class="breadcrumb">CMO › <span>Analytics</span></div><h1>Health Analytics</h1></div>
+        <div class="grid-2 mb-24">
+          <div class="card"><div class="card-header"><span class="card-title">Emergency Response Times (min)</span></div><div class="card-body"><canvas id="responseChart" height="200"></canvas></div></div>
+          <div class="card"><div class="card-header"><span class="card-title">Medicine Consumption Trend</span></div><div class="card-body"><canvas id="medicineChart" height="200"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Zone-wise Patient Load</span></div>
+          <div class="card-body"><canvas id="zonePatientChart" height="180"></canvas></div>
+        </div>
+      </div>
+
+      <!-- ═══ DOCTORS ═══ -->
+      <div id="section-doctors" class="hidden">
+        <div class="page-header"><div class="breadcrumb">CMO › <span>Medical Staff</span></div><h1>Medical Staff Overview</h1></div>
+        <div class="stats-grid mb-16">
+          <div class="stat-card green"><div class="stat-label">On Duty Now</div><div class="stat-value">4</div></div>
+          <div class="stat-card"><div class="stat-label">Total Doctors</div><div class="stat-value">5</div></div>
+          <div class="stat-card amber"><div class="stat-label">Total Staff</div><div class="stat-value">4</div></div>
+        </div>
+        <div class="card"><div class="card-body" style="padding:0">
+          <table class="data-table">
+            <thead><tr><th>Name</th><th>Specialization</th><th>Zone</th><th>Shift</th><th>Patients Today</th><th>Status</th><th>Performance</th></tr></thead>
+            <tbody id="cmoDocTable"></tbody>
+          </table>
+        </div></div>
+      </div>
+
+      <!-- ═══ FACILITIES ═══ -->
+      <div id="section-facilities" class="hidden">
+        <div class="page-header"><div class="breadcrumb">CMO › <span>Facilities</span></div><h1>Medical Facilities</h1></div>
+        <div class="card"><div class="card-body" style="padding:0">
+          <table class="data-table">
+            <thead><tr><th>Facility Name</th><th>Type</th><th>Zone</th><th>Beds Total</th><th>Beds Available</th><th>Staff</th><th>Status</th></tr></thead>
+            <tbody id="facilitiesTable"></tbody>
+          </table>
+        </div></div>
+      </div>
+
+      <!-- ═══ POLICY ═══ -->
+      <div id="section-policy" class="hidden">
+        <div class="page-header"><div class="breadcrumb">CMO › <span>Health Policies</span></div><h1>Health Policies & Guidelines</h1></div>
+        <div class="grid-main-side">
+          <div>
+            <div class="card mb-16">
+              <div class="card-header"><span class="card-title">Active Policies</span></div>
+              <div class="card-body" id="policyList"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Issue New Policy</span></div>
+            <div class="card-body">
+              <div class="form-group"><label class="form-label">Policy Title</label><input class="form-control" placeholder="Title"></div>
+              <div class="form-group"><label class="form-label">Category</label>
+                <select class="form-control"><option>Clinical Guidelines</option><option>Emergency Protocol</option><option>Medicine Policy</option><option>Staff Protocol</option></select>
+              </div>
+              <div class="form-group"><label class="form-label">Effective Date</label><input type="date" class="form-control"></div>
+              <div class="form-group"><label class="form-label">Policy Content</label><textarea class="form-control" rows="5" placeholder="Enter policy details..."></textarea></div>
+              <button class="btn btn-primary w-full" onclick="showToast('Policy issued and distributed!','success')">Issue Policy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ REPORTS ═══ -->
+      <div id="section-reports" class="hidden">
+        <div class="page-header"><div class="breadcrumb">CMO › <span>Official Reports</span></div><h1>Official Reports</h1></div>
+        <div class="grid-3 mb-24">
+          <div class="card" style="cursor:pointer" onclick="showToast('Generating Monthly Health Report...','info')">
+            <div class="card-body text-center"><div style="font-size:36px;margin-bottom:8px">📋</div><div class="card-title">Monthly Health Report</div><div style="font-size:12px;color:var(--railway-muted)">June 2025</div></div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="showToast('Generating Quarterly Report...','info')">
+            <div class="card-body text-center"><div style="font-size:36px;margin-bottom:8px">📊</div><div class="card-title">Quarterly Review</div><div style="font-size:12px;color:var(--railway-muted)">Q2 2025</div></div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="showToast('Generating Annual Report...','info')">
+            <div class="card-body text-center"><div style="font-size:36px;margin-bottom:8px">📖</div><div class="card-title">Annual Health Report</div><div style="font-size:12px;color:var(--railway-muted)">2024–25</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Report Archive</span></div>
+          <div class="card-body" style="padding:0">
+            <table class="data-table">
+              <thead><tr><th>Report Name</th><th>Period</th><th>Generated By</th><th>Date</th><th>Download</th></tr></thead>
+              <tbody id="reportArchive"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ ANNOUNCEMENTS ═══ -->
+      <div id="section-announcements" class="hidden">
+        <div class="page-header"><div class="breadcrumb">CMO › <span>Advisories</span></div><h1>Health Advisories</h1></div>
+        <div class="grid-main-side">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Issue Advisory</span></div>
+            <div class="card-body">
+              <div class="form-group"><label class="form-label">Advisory Title</label><input class="form-control" placeholder="Title of advisory"></div>
+              <div class="form-group"><label class="form-label">Type</label>
+                <select class="form-control"><option>Health Advisory</option><option>Emergency Protocol</option><option>Training Notice</option><option>Policy Directive</option></select>
+              </div>
+              <div class="form-group"><label class="form-label">Target</label>
+                <select class="form-control"><option>All Zones</option><option>Northern Railway</option><option>Southern Railway</option><option>Doctors Only</option><option>All Staff</option></select>
+              </div>
+              <div class="form-group"><label class="form-label">Content</label><textarea class="form-control" rows="5" placeholder="Advisory content..."></textarea></div>
+              <button class="btn btn-primary w-full" onclick="showToast('Advisory sent to all zones!','success')">📢 Issue Advisory</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Recent Advisories</span></div>
+            <div class="card-body" id="cmoAnnList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  const sections = ['dashboard','emergencies','analytics','doctors','facilities','policy','reports','announcements'];
+  const titles = { dashboard:'CMO <span>Executive Dashboard</span>', emergencies:'National <span>Emergency Management</span>', analytics:'Health <span>Analytics</span>', doctors:'Medical <span>Staff Overview</span>', facilities:'Medical <span>Facilities</span>', policy:'Health <span>Policies</span>', reports:'Official <span>Reports</span>', announcements:'Health <span>Advisories</span>' };
+
+  function showSection(name) {
+    sections.forEach(s => { const el = document.getElementById('section-'+s); if (el) el.classList.toggle('hidden', s !== name); });
+    document.getElementById('topbarTitle').innerHTML = titles[name] || name;
+    document.querySelectorAll('.nav-item').forEach(i => {
+      i.classList.remove('active');
+      if (i.getAttribute('onclick') && i.getAttribute('onclick').includes(`'${name}'`)) i.classList.add('active');
+    });
+    if (name === 'analytics') setTimeout(initAnalyticsCharts, 100);
+  }
+
+  function initMainCharts() {
+    // Visit Chart
+    const ctx1 = document.getElementById('cmoVisitChart');
+    if (ctx1) new Chart(ctx1, {
+      type: 'line',
+      data: {
+        labels: ['Jan','Feb','Mar','Apr','May','Jun'],
+        datasets: [
+          { label: 'Patients', data: [14200,11800,16500,17200,19800,18420], borderColor: '#4cc9f0', backgroundColor: 'rgba(76,201,240,0.08)', tension: 0.4, fill: true },
+          { label: 'Emergencies', data: [380,310,445,420,560,480], borderColor: '#e63946', backgroundColor: 'rgba(230,57,70,0.05)', tension: 0.4, fill: true }
+        ]
+      },
+      options: { responsive: true, plugins: { legend: { labels: { color: '#8fb3c9' } } }, scales: { x: { grid: { color: 'rgba(30,58,95,0.5)' }, ticks: { color: '#8fb3c9' } }, y: { grid: { color: 'rgba(30,58,95,0.5)' }, ticks: { color: '#8fb3c9' } } } }
+    });
+
+    // Condition Chart
+    const ctx2 = document.getElementById('conditionChart');
+    if (ctx2) new Chart(ctx2, {
+      type: 'doughnut',
+      data: {
+        labels: ['Hypertension','Cardiac','Diabetes','Respiratory','GI Issues','Other'],
+        datasets: [{ data: [28,11,18,15,14,14], backgroundColor: ['#4cc9f0','#e63946','#f4a261','#2ec4b6','#ffd166','#8fb3c9'], borderWidth: 0 }]
+      },
+      options: { responsive: true, plugins: { legend: { labels: { color: '#8fb3c9', font: { size: 12 } } } } }
+    });
+  }
+
+  function initAnalyticsCharts() {
+    ['responseChart','medicineChart','zonePatientChart'].forEach(id => {
+      const ctx = document.getElementById(id);
+      if (!ctx || ctx.dataset.drawn) return;
+      ctx.dataset.drawn = '1';
+      if (id === 'responseChart') new Chart(ctx, {
+        type: 'bar',
+        data: { labels: ['Jan','Feb','Mar','Apr','May','Jun'], datasets: [{ label: 'Avg Response (min)', data: [6.2,5.8,5.5,5.1,4.8,4.2], backgroundColor: '#2ec4b6', borderRadius: 4 }] },
+        options: { responsive: true, plugins: { legend: { labels: { color: '#8fb3c9' } } }, scales: { x: { grid: { color: 'rgba(30,58,95,0.5)' }, ticks: { color: '#8fb3c9' } }, y: { grid: { color: 'rgba(30,58,95,0.5)' }, ticks: { color: '#8fb3c9' } } } }
+      });
+      if (id === 'medicineChart') new Chart(ctx, {
+        type: 'line',
+        data: { labels: ['Jan','Feb','Mar','Apr','May','Jun'], datasets: [{ label: 'Units Dispensed (000s)', data: [42,38,51,56,63,58], borderColor: '#f4a261', backgroundColor: 'rgba(244,162,97,0.08)', tension: 0.4, fill: true }] },
+        options: { responsive: true, plugins: { legend: { labels: { color: '#8fb3c9' } } }, scales: { x: { grid: { color: 'rgba(30,58,95,0.5)' }, ticks: { color: '#8fb3c9' } }, y: { grid: { color: 'rgba(30,58,95,0.5)' }, ticks: { color: '#8fb3c9' } } } }
+      });
+      if (id === 'zonePatientChart') new Chart(ctx, {
+        type: 'bar',
+        data: { labels: ['Northern','Southern','Eastern','Western','Central','S.Central','N.Eastern','E.Central','W.Central','S.Eastern'], datasets: [{ label: 'Patients Jun 2025', data: [3200,2800,2100,2600,1900,2400,1200,1600,1400,2100], backgroundColor: '#4cc9f0', borderRadius: 4 }] },
+        options: { responsive: true, plugins: { legend: { labels: { color: '#8fb3c9' } } }, scales: { x: { grid: { color: 'rgba(30,58,95,0.5)' }, ticks: { color: '#8fb3c9' } }, y: { grid: { color: 'rgba(30,58,95,0.5)' }, ticks: { color: '#8fb3c9' } } } }
+      });
+    });
+  }
+
+  function renderZoneHealthIndex() {
+    const el = document.getElementById('zoneHealthIndex');
+    if (!el) return;
+    const data = [
+      { zone: 'Northern', score: 88, trend: 'up' },
+      { zone: 'Southern', score: 91, trend: 'up' },
+      { zone: 'Eastern', score: 74, trend: 'down' },
+      { zone: 'Western', score: 85, trend: 'stable' },
+      { zone: 'Central', score: 79, trend: 'up' },
+    ];
+    el.innerHTML = data.map(d => `
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <span style="font-size:13px;color:var(--railway-white)">${d.zone} Zone</span>
+          <span style="font-family:'Share Tech Mono',monospace;font-size:13px;color:${d.score>=85?'var(--railway-green)':d.score>=75?'var(--railway-amber)':'var(--railway-red)'}">${d.score}/100</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill ${d.score>=85?'green':d.score>=75?'amber':'red'}" style="width:${d.score}%"></div></div>
+      </div>`).join('');
+  }
+
+  function renderKPIs() {
+    const el = document.getElementById('kpiSummary');
+    if (!el) return;
+    const kpis = [
+      { label: 'Avg Response Time', value: '4.2 min', target: '5.0 min', met: true },
+      { label: 'Patient Satisfaction', value: '87%', target: '85%', met: true },
+      { label: 'Medicine Availability', value: '96.2%', target: '98%', met: false },
+      { label: 'Staff Deployment', value: '74.1%', target: '80%', met: false },
+      { label: 'Emergency Resolution', value: '94%', target: '90%', met: true },
+    ];
+    el.innerHTML = kpis.map(k => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(30,58,95,0.5);font-size:13px">
+        <span style="color:var(--railway-silver)">${k.label}</span>
+        <div style="text-align:right">
+          <span style="font-family:'Share Tech Mono',monospace;color:${k.met?'var(--railway-green)':'var(--railway-amber)'}">${k.value}</span>
+          <div style="font-size:10px;color:var(--railway-muted)">Target: ${k.target} ${k.met?'✅':'⚠️'}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderEmergencyTable() {
+    const tbody = document.getElementById('cmoEmergTable');
+    if (!tbody) return;
+    const data = [
+      ...MockData.emergencies,
+      { id: 'E005', patient: 'Lakshmi Iyer', train: '12163 - Chennai Express', type: 'Diabetic Emergency', time: '06:45', status: 'resolved', priority: 'HIGH', zone: 'Southern', response: '3.2 min' },
+    ];
+    tbody.innerHTML = data.map(e => `<tr>
+      <td>${e.id}</td><td>${e.patient}</td><td style="font-size:11px">${e.train}</td><td>${e.type}</td>
+      <td>${e.zone || 'Northern'}</td><td>${e.time}</td>
+      <td style="font-family:'Share Tech Mono',monospace;font-size:12px">${e.response || '—'}</td>
+      <td><span class="badge ${e.priority==='CRITICAL'?'critical':e.priority==='HIGH'?'warning':'info'}">${e.priority}</span></td>
+      <td><span class="badge ${e.status==='active'?'critical dot':e.status==='responding'?'warning dot':'stable dot'}">${e.status.toUpperCase()}</span></td>
+    </tr>`).join('');
+  }
+
+  function renderDoctorsTable() {
+    const tbody = document.getElementById('cmoDocTable');
+    if (!tbody) return;
+    tbody.innerHTML = MockData.doctors.map(d => `<tr>
+      <td>${d.name}</td><td>${d.spec}</td><td>${d.zone}</td><td>${d.shift}</td><td>${d.patients}</td>
+      <td><span class="badge ${d.status==='on-duty'?'stable dot':'warning dot'}">${d.status}</span></td>
+      <td>
+        <div class="progress-bar" style="width:80px">
+          <div class="progress-fill green" style="width:${randomInt(70,95)}%"></div>
+        </div>
+      </td>
+    </tr>`).join('');
+  }
+
+  function renderFacilities() {
+    const tbody = document.getElementById('facilitiesTable');
+    if (!tbody) return;
+    const facilities = [
+      { name: 'Railway Hospital New Delhi', type: 'Hospital', zone: 'Northern', beds: 200, avail: 42, staff: 84 },
+      { name: 'Railway Hospital Mumbai', type: 'Hospital', zone: 'Western', beds: 180, avail: 31, staff: 76 },
+      { name: 'Railway Hospital Chennai', type: 'Hospital', zone: 'Southern', beds: 150, avail: 28, staff: 62 },
+      { name: 'Railway Hospital Kolkata', type: 'Hospital', zone: 'Eastern', beds: 140, avail: 18, staff: 58 },
+      { name: 'Zone Dispensary NR-01', type: 'Dispensary', zone: 'Northern', beds: 12, avail: 4, staff: 8 },
+      { name: 'Zone Dispensary SR-01', type: 'Dispensary', zone: 'Southern', beds: 10, avail: 3, staff: 6 },
+    ];
+    tbody.innerHTML = facilities.map(f => `<tr>
+      <td>${f.name}</td><td><span class="badge info">${f.type}</span></td><td>${f.zone}</td>
+      <td>${f.beds}</td>
+      <td style="color:${f.avail<10?'var(--railway-amber)':'var(--railway-green)'};font-family:'Share Tech Mono',monospace">${f.avail}</td>
+      <td>${f.staff}</td>
+      <td><span class="badge stable dot">OPERATIONAL</span></td>
+    </tr>`).join('');
+  }
+
+  function renderPolicies() {
+    const el = document.getElementById('policyList');
+    if (!el) return;
+    const policies = [
+      { title: 'Emergency Response Protocol 2025', cat: 'Emergency Protocol', date: '01 Jan 2025', status: 'active' },
+      { title: 'Railway Pharmacopoeia Guidelines', cat: 'Medicine Policy', date: '15 Mar 2025', status: 'active' },
+      { title: 'Telemedicine Consultation Standards', cat: 'Clinical Guidelines', date: '01 Apr 2025', status: 'active' },
+      { title: 'Heat Stroke Prevention Advisory', cat: 'Health Advisory', date: '01 Jun 2025', status: 'active' },
+    ];
+    el.innerHTML = policies.map(p => `
+      <div class="notif-item info" style="margin-bottom:8px">
+        <div class="notif-icon">📜</div>
+        <div class="notif-content">
+          <div class="notif-title">${p.title}</div>
+          <div class="notif-desc">${p.cat}</div>
+          <div class="notif-time">Effective: ${p.date}</div>
+        </div>
+        <span class="badge stable">${p.status}</span>
+      </div>`).join('');
+  }
+
+  function renderReportArchive() {
+    const tbody = document.getElementById('reportArchive');
+    if (!tbody) return;
+    const reports = [
+      { name: 'Monthly Health Report - May 2025', period: 'May 2025', by: 'CMO Office', date: '05 Jun 2025' },
+      { name: 'Q1 Review Report 2025', period: 'Jan-Mar 2025', by: 'Statistics Cell', date: '15 Apr 2025' },
+      { name: 'Emergency Incident Report - Apr 2025', period: 'April 2025', by: 'Emergency Cell', date: '08 May 2025' },
+      { name: 'Annual Report 2024-25', period: 'Apr 2024 - Mar 2025', by: 'CMO Office', date: '30 Apr 2025' },
+    ];
+    tbody.innerHTML = reports.map(r => `<tr>
+      <td>${r.name}</td><td>${r.period}</td><td>${r.by}</td><td>${r.date}</td>
+      <td><button class="btn btn-primary btn-sm" onclick="showToast('Downloading...','info')">⬇ Download</button></td>
+    </tr>`).join('');
+  }
+
+  function renderAdvisories() {
+    const el = document.getElementById('cmoAnnList');
+    if (!el) return;
+    el.innerHTML = MockData.announcements.map(a => `
+      <div class="notif-item ${a.priority==='high'?'critical':'info'}" style="margin-bottom:8px">
+        <div class="notif-icon">📢</div>
+        <div class="notif-content">
+          <div class="notif-title">${a.title}</div>
+          <div class="notif-desc">${a.body.substring(0,80)}...</div>
+          <div class="notif-time">${a.date} · ${a.by}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function randomInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    renderZoneHealthIndex();
+    renderKPIs();
+    renderEmergencyTable();
+    renderDoctorsTable();
+    renderFacilities();
+    renderPolicies();
+    renderReportArchive();
+    renderAdvisories();
+    setTimeout(initMainCharts, 100);
+  });
+</script>
+</body>
+</html>

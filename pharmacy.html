@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pharmacy Portal — Railway HMS</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ── PRESCRIPTION QUEUE ── */
+    .rx-queue-item {
+      background: var(--railway-surface); border: 1px solid var(--railway-border);
+      border-radius: 10px; padding: 14px 18px; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 16px;
+      transition: border-color 0.2s; cursor: default;
+    }
+    .rx-queue-item:hover { border-color: var(--railway-blue); }
+    .rx-queue-item.urgent { border-left: 3px solid var(--railway-red); }
+    .rx-queue-item.dispensed { opacity: 0.5; }
+    .rxq-num {
+      width: 32px; height: 32px; border-radius: 50%; background: rgba(76,201,240,0.15);
+      border: 1px solid rgba(76,201,240,0.3); display: flex; align-items: center;
+      justify-content: center; font-family: 'Share Tech Mono', monospace; font-size: 13px;
+      color: var(--railway-blue); flex-shrink: 0;
+    }
+    .rxq-info { flex: 1; min-width: 0; }
+    .rxq-patient { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+    .rxq-meta { font-size: 12px; color: var(--railway-muted); }
+    .rxq-meds { font-size: 12px; color: var(--railway-text-dim); margin-top: 4px; }
+    .rxq-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+    /* ── STOCK ITEM ── */
+    .stock-row-low td { background: rgba(230,57,70,0.04); }
+    .stock-row-warn td { background: rgba(244,162,97,0.04); }
+    .stock-bar-wrap { height: 6px; background: var(--railway-border); border-radius: 3px; min-width: 80px; }
+    .stock-bar { height: 100%; border-radius: 3px; transition: width 0.3s; }
+
+    /* ── DISPENSE FORM ── */
+    .dispense-step {
+      background: var(--railway-surface); border: 1px solid var(--railway-border);
+      border-radius: 10px; padding: 18px 22px; margin-bottom: 14px;
+    }
+    .dispense-step-header {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
+      font-weight: 600; font-size: 14px;
+    }
+    .step-num {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--railway-blue); display: flex; align-items: center;
+      justify-content: center; font-size: 12px; color: var(--railway-dark); font-weight: 700;
+    }
+
+    /* ── PURCHASE ORDER ── */
+    .po-card {
+      background: var(--railway-surface); border: 1px solid var(--railway-border);
+      border-radius: 10px; padding: 14px 18px; margin-bottom: 10px;
+    }
+    .po-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .po-id { font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--railway-blue); }
+    .po-supplier { font-size: 13px; font-weight: 600; }
+    .po-items { font-size: 12px; color: var(--railway-muted); margin-top: 6px; }
+    .po-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+    .po-amount { font-size: 15px; font-weight: 700; font-family: 'Share Tech Mono', monospace; color: var(--railway-green); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🚆</div>
+      <div class="logo-text">Railway HMS<span>Pharmacy Portal</span></div>
+    </div>
+    <div class="sidebar-role-badge">PHARMACIST</div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Dispensing</div>
+      <a class="nav-item active" href="#" onclick="showSection('dashboard')"><span class="nav-icon">📊</span> Dashboard</a>
+      <a class="nav-item" href="#" onclick="showSection('queue')"><span class="nav-icon">📋</span> Prescription Queue <span class="nav-badge" id="queueCount">5</span></a>
+      <a class="nav-item" href="#" onclick="showSection('dispense')"><span class="nav-icon">💊</span> Dispense Medicine</a>
+      <a class="nav-item" href="#" onclick="showSection('history')"><span class="nav-icon">🕐</span> Dispense History</a>
+      <div class="nav-section-label">Inventory</div>
+      <a class="nav-item" href="#" onclick="showSection('inventory')"><span class="nav-icon">📦</span> Stock Inventory <span class="nav-badge danger" id="lowStockBadge">3</span></a>
+      <a class="nav-item" href="#" onclick="showSection('orders')"><span class="nav-icon">🛒</span> Purchase Orders</a>
+      <a class="nav-item" href="#" onclick="showSection('suppliers')"><span class="nav-icon">🏭</span> Suppliers</a>
+      <div class="nav-section-label">Reports</div>
+      <a class="nav-item" href="#" onclick="showSection('consumption')"><span class="nav-icon">📈</span> Consumption Report</a>
+      <a class="nav-item" href="#" onclick="showSection('expiry')"><span class="nav-icon">⏰</span> Expiry Tracker</a>
+      <a class="nav-item" href="index.html"><span class="nav-icon">🔓</span> Logout</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar" style="background:linear-gradient(135deg,#2ec4b6,#0077b6)">SK</div>
+        <div class="user-info">
+          <div class="user-name">Sunita Kulkarni</div>
+          <div class="user-role">EMP-4412 · Pharmacist · NGP</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    <div class="topbar">
+      <div class="topbar-title" id="topbarTitle">Pharmacy <span>Dashboard</span></div>
+      <div class="topbar-actions">
+        <div class="live-indicator"><div class="live-dot"></div>ON DUTY</div>
+        <div class="btn-icon" onclick="showToast('3 low-stock alerts!','warning')">🔔<div class="notification-dot"></div></div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--railway-blue)" id="liveClock">--:--:--</div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════ DASHBOARD ═══════════════════════ -->
+    <section class="content-section active" id="section-dashboard">
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-icon blue">💊</span><span class="stat-title">Dispensed Today</span></div>
+          <div class="stat-value">48</div>
+          <div class="stat-delta positive">↑12 vs yesterday</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-icon amber">📋</span><span class="stat-title">Pending Queue</span></div>
+          <div class="stat-value">5</div>
+          <div class="stat-delta">Prescriptions waiting</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-icon red">⚠️</span><span class="stat-title">Low Stock Items</span></div>
+          <div class="stat-value">3</div>
+          <div class="stat-delta negative">Action required</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-icon green">📦</span><span class="stat-title">Total SKUs</span></div>
+          <div class="stat-value">142</div>
+          <div class="stat-delta">In inventory</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-icon blue">🚨</span><span class="stat-title">Emergency Requests</span></div>
+          <div class="stat-value">2</div>
+          <div class="stat-delta negative">Urgent</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-icon amber">⏰</span><span class="stat-title">Expiring Soon</span></div>
+          <div class="stat-value">7</div>
+          <div class="stat-delta">Within 30 days</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+        <!-- Quick Queue -->
+        <div class="card">
+          <div class="card-header"><span>🔔</span> Priority Queue <button class="btn btn-secondary" style="margin-left:auto;font-size:11px" onclick="showSection('queue')">View All</button></div>
+          <div class="card-body" style="padding:0">
+            <table class="data-table">
+              <thead><tr><th>#</th><th>Patient</th><th>Meds</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><span style="font-family:'Share Tech Mono',monospace;color:var(--railway-red)">01</span></td>
+                  <td>Ravi Shankar<div style="font-size:11px;color:var(--railway-muted)">PASS-1142 · Emergency</div></td>
+                  <td style="font-size:12px">Aspirin, Clopidogrel</td>
+                  <td><button class="btn btn-secondary" style="font-size:11px" onclick="dispenseItem('Ravi Shankar')">Dispense</button></td>
+                </tr>
+                <tr>
+                  <td><span style="font-family:'Share Tech Mono',monospace;color:var(--railway-amber)">02</span></td>
+                  <td>Meena Devi<div style="font-size:11px;color:var(--railway-muted)">EMP-2231</div></td>
+                  <td style="font-size:12px">Metformin, Glipizide</td>
+                  <td><button class="btn btn-secondary" style="font-size:11px" onclick="dispenseItem('Meena Devi')">Dispense</button></td>
+                </tr>
+                <tr>
+                  <td><span style="font-family:'Share Tech Mono',monospace;color:var(--railway-blue)">03</span></td>
+                  <td>Suresh Kumar<div style="font-size:11px;color:var(--railway-muted)">EMP-3344</div></td>
+                  <td style="font-size:12px">Paracetamol, Cetirizine</td>
+                  <td><button class="btn btn-secondary" style="font-size:11px" onclick="dispenseItem('Suresh Kumar')">Dispense</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Low Stock Alerts -->
+        <div class="card">
+          <div class="card-header"><span>⚠️</span> Low Stock Alerts <button class="btn btn-secondary" style="margin-left:auto;font-size:11px" onclick="showSection('inventory')">Manage</button></div>
+          <div class="card-body" style="padding:0">
+            <table class="data-table">
+              <thead><tr><th>Medicine</th><th>Stock</th><th>Min Level</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr class="stock-row-low">
+                  <td>Adrenaline Inj.<div style="font-size:11px;color:var(--railway-muted)">Emergency</div></td>
+                  <td style="font-family:'Share Tech Mono',monospace;color:var(--railway-red)">2 vials</td>
+                  <td style="font-size:12px;color:var(--railway-muted)">10</td>
+                  <td><button class="btn btn-secondary" style="font-size:11px" onclick="showToast('Indent raised for Adrenaline','success')">Indent</button></td>
+                </tr>
+                <tr class="stock-row-warn">
+                  <td>Insulin (Regular)<div style="font-size:11px;color:var(--railway-muted)">Diabetic</div></td>
+                  <td style="font-family:'Share Tech Mono',monospace;color:var(--railway-amber)">8 vials</td>
+                  <td style="font-size:12px;color:var(--railway-muted)">15</td>
+                  <td><button class="btn btn-secondary" style="font-size:11px" onclick="showToast('Indent raised for Insulin','success')">Indent</button></td>
+                </tr>
+                <tr class="stock-row-warn">
+                  <td>IV Saline 500ml<div style="font-size:11px;color:var(--railway-muted)">IV Fluids</div></td>
+                  <td style="font-family:'Share Tech Mono',monospace;color:var(--railway-amber)">12 bags</td>
+                  <td style="font-size:12px;color:var(--railway-muted)">20</td>
+                  <td><button class="btn btn-secondary" style="font-size:11px" onclick="showToast('Indent raised for IV Saline','success')">Indent</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Consumption Chart -->
+      <div class="card">
+        <div class="card-header"><span>📈</span> Top Medicine Consumption — This Month</div>
+        <div class="card-body"><canvas id="consumptionChart" height="100"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ PRESCRIPTION QUEUE ═══════════════════════ -->
+    <section class="content-section" id="section-queue">
+      <div class="section-header">
+        <div class="section-title">Prescription Queue</div>
+        <div class="section-subtitle">5 prescriptions pending dispensing</div>
+      </div>
+
+      <div class="rx-queue-item urgent">
+        <div class="rxq-num">01</div>
+        <div class="rxq-info">
+          <div class="rxq-patient">Ravi Shankar <span class="badge badge-danger" style="margin-left:6px">URGENT</span></div>
+          <div class="rxq-meta">PASS-1142 · RX-2026-0541 · Dr. Meena Sharma · 10:02 AM</div>
+          <div class="rxq-meds">💊 Aspirin 75mg × 30 tabs &nbsp;|&nbsp; Clopidogrel 75mg × 30 tabs &nbsp;|&nbsp; Atorvastatin 20mg × 30 tabs</div>
+        </div>
+        <div class="rxq-actions">
+          <button class="btn btn-primary" style="font-size:12px" onclick="dispenseItem('Ravi Shankar')">✓ Dispense</button>
+          <button class="btn btn-secondary" style="font-size:12px" onclick="showToast('Prescription details opened','info')">👁 View</button>
+        </div>
+      </div>
+
+      <div class="rx-queue-item">
+        <div class="rxq-num">02</div>
+        <div class="rxq-info">
+          <div class="rxq-patient">Meena Devi</div>
+          <div class="rxq-meta">EMP-2231 · RX-2026-0539 · Dr. Arun Kapoor · 09:48 AM</div>
+          <div class="rxq-meds">💊 Metformin 500mg × 60 tabs &nbsp;|&nbsp; Glipizide 5mg × 30 tabs</div>
+        </div>
+        <div class="rxq-actions">
+          <button class="btn btn-primary" style="font-size:12px" onclick="dispenseItem('Meena Devi')">✓ Dispense</button>
+          <button class="btn btn-secondary" style="font-size:12px" onclick="showToast('Prescription details opened','info')">👁 View</button>
+        </div>
+      </div>
+
+      <div class="rx-queue-item">
+        <div class="rxq-num">03</div>
+        <div class="rxq-info">
+          <div class="rxq-patient">Suresh Kumar</div>
+          <div class="rxq-meta">EMP-3344 · RX-2026-0537 · Dr. Meena Sharma · 09:31 AM</div>
+          <div class="rxq-meds">💊 Paracetamol 500mg × 15 tabs &nbsp;|&nbsp; Cetirizine 10mg × 7 tabs</div>
+        </div>
+        <div class="rxq-actions">
+          <button class="btn btn-primary" style="font-size:12px" onclick="dispenseItem('Suresh Kumar')">✓ Dispense</button>
+          <button class="btn btn-secondary" style="font-size:12px" onclick="showToast('Prescription details opened','info')">👁 View</button>
+        </div>
+      </div>
+
+      <div class="rx-queue-item">
+        <div class="rxq-num">04</div>
+        <div class="rxq-info">
+          <div class="rxq-patient">Anita Joshi</div>
+          <div class="rxq-meta">EMP-1120 · RX-2026-0533 · Dr. Vijay Nair · 09:10 AM</div>
+          <div class="rxq-meds">💊 Omeprazole 20mg × 14 caps &nbsp;|&nbsp; Domperidone 10mg × 14 tabs</div>
+        </div>
+        <div class="rxq-actions">
+          <button class="btn btn-primary" style="font-size:12px" onclick="dispenseItem('Anita Joshi')">✓ Dispense</button>
+          <button class="btn btn-secondary" style="font-size:12px" onclick="showToast('Prescription details opened','info')">👁 View</button>
+        </div>
+      </div>
+
+      <div class="rx-queue-item">
+        <div class="rxq-num">05</div>
+        <div class="rxq-info">
+          <div class="rxq-patient">Pradeep Singh</div>
+          <div class="rxq-meta">EMP-0892 · RX-2026-0530 · Dr. Meena Sharma · 08:52 AM</div>
+          <div class="rxq-meds">💊 Amlodipine 5mg × 30 tabs &nbsp;|&nbsp; Telmisartan 40mg × 30 tabs &nbsp;|&nbsp; Aspirin 75mg × 30 tabs</div>
+        </div>
+        <div class="rxq-actions">
+          <button class="btn btn-primary" style="font-size:12px" onclick="dispenseItem('Pradeep Singh')">✓ Dispense</button>
+          <button class="btn btn-secondary" style="font-size:12px" onclick="showToast('Prescription details opened','info')">👁 View</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ DISPENSE MEDICINE ═══════════════════════ -->
+    <section class="content-section" id="section-dispense">
+      <div class="section-header">
+        <div class="section-title">Dispense Medicine</div>
+        <div class="section-subtitle">Verify and dispense prescription items</div>
+      </div>
+
+      <div class="dispense-step">
+        <div class="dispense-step-header"><div class="step-num">1</div> Identify Patient &amp; Prescription</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Scan or Enter Prescription ID</label>
+            <input class="form-control" id="dispRxId" placeholder="RX-2026-XXXX" style="font-family:'Share Tech Mono',monospace">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Patient ID / Name</label>
+            <input class="form-control" id="dispPatId" placeholder="PASS-XXXX or name">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="loadPrescription()">🔍 Load Prescription</button>
+      </div>
+
+      <div class="dispense-step" id="prescriptionDetails" style="display:none">
+        <div class="dispense-step-header"><div class="step-num">2</div> Prescription Details</div>
+        <div style="background:var(--railway-navy);border-radius:8px;padding:14px;margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+            <span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--railway-blue)">RX-2026-0541</span>
+            <span style="font-size:12px;color:var(--railway-muted)">15 Mar 2026 · 09:58 AM</span>
+          </div>
+          <div style="font-weight:600;margin-bottom:4px">Ravi Shankar &nbsp;<span style="font-size:12px;color:var(--railway-muted)">PASS-1142 · 54y · M · B+</span></div>
+          <div style="font-size:13px;color:var(--railway-muted)">Prescribed by: Dr. Meena Sharma · Diagnosis: Post-Cardiac Event Prevention</div>
+        </div>
+
+        <table class="data-table" style="margin-bottom:14px">
+          <thead><tr><th>Medicine</th><th>Dosage</th><th>Qty</th><th>Stock</th><th>Dispense</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Aspirin 75mg Tabs</td>
+              <td style="font-size:12px">1 × OD × 30 days</td>
+              <td style="font-family:'Share Tech Mono',monospace">30</td>
+              <td><span class="badge badge-success">142 in stock</span></td>
+              <td><input type="checkbox" checked style="accent-color:var(--railway-blue)"></td>
+            </tr>
+            <tr>
+              <td>Clopidogrel 75mg Tabs</td>
+              <td style="font-size:12px">1 × OD × 30 days</td>
+              <td style="font-family:'Share Tech Mono',monospace">30</td>
+              <td><span class="badge badge-success">88 in stock</span></td>
+              <td><input type="checkbox" checked style="accent-color:var(--railway-blue)"></td>
+            </tr>
+            <tr>
+              <td>Atorvastatin 20mg Tabs</td>
+              <td style="font-size:12px">1 × HS × 30 days</td>
+              <td style="font-family:'Share Tech Mono',monospace">30</td>
+              <td><span class="badge badge-success">67 in stock</span></td>
+              <td><input type="checkbox" checked style="accent-color:var(--railway-blue)"></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="form-group">
+          <label class="form-label">Pharmacist Remarks (optional)</label>
+          <textarea class="form-control" rows="2" placeholder="e.g., Patient counselled on drug interactions..."></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="finalizeDispense()">✅ Confirm & Dispense</button>
+        <button class="btn btn-secondary" style="margin-left:8px" onclick="document.getElementById('prescriptionDetails').style.display='none'">✕ Cancel</button>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ DISPENSE HISTORY ═══════════════════════ -->
+    <section class="content-section" id="section-history">
+      <div class="section-header">
+        <div class="section-title">Dispense History</div>
+        <div class="section-subtitle">All dispensed prescriptions — today</div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><span>🔍</span> Search &amp; Filter</div>
+        <div class="card-body" style="display:flex;gap:12px;flex-wrap:wrap">
+          <input class="form-control" placeholder="Search patient or Rx ID..." style="flex:2;min-width:180px">
+          <input type="date" class="form-control" style="flex:1;min-width:140px" value="2026-03-17">
+          <select class="form-control" style="flex:1;min-width:140px"><option>All Prescriptions</option><option>Emergency</option><option>OPD</option></select>
+          <button class="btn btn-secondary" onclick="showToast('Exporting report...','info')">⬇️ Export</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body" style="padding:0">
+          <table class="data-table">
+            <thead><tr><th>Time</th><th>Rx ID</th><th>Patient</th><th>Doctor</th><th>Items</th><th>By</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td style="font-family:'Share Tech Mono',monospace;font-size:12px">10:18</td><td style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--railway-blue)">RX-0529</td><td>Anand Rao</td><td>Dr. Nair</td><td>3 items</td><td>S. Kulkarni</td><td><span class="badge badge-success">Dispensed</span></td></tr>
+              <tr><td style="font-family:'Share Tech Mono',monospace;font-size:12px">10:05</td><td style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--railway-blue)">RX-0527</td><td>Fatima Ansari</td><td>Dr. Sharma</td><td>2 items</td><td>S. Kulkarni</td><td><span class="badge badge-success">Dispensed</span></td></tr>
+              <tr><td style="font-family:'Share Tech Mono',monospace;font-size:12px">09:52</td><td style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--railway-blue)">RX-0524</td><td>Ramesh Gupta</td><td>Dr. Kapoor</td><td>4 items</td><td>S. Kulkarni</td><td><span class="badge badge-success">Dispensed</span></td></tr>
+              <tr><td style="font-family:'Share Tech Mono',monospace;font-size:12px">09:37</td><td style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--railway-blue)">RX-0521</td><td>Lalita Singh</td><td>Dr. Sharma</td><td>2 items</td><td>S. Kulkarni</td><td><span class="badge badge-success">Dispensed</span></td></tr>
+              <tr><td style="font-family:'Share Tech Mono',monospace;font-size:12px">09:14</td><td style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--railway-blue)">RX-0518</td><td>Vikram Bhatt</td><td>Dr. Pillai</td><td>1 item</td><td>S. Kulkarni</td><td><span class="badge badge-success">Dispensed</span></td></tr>
+              <tr><td style="font-family:'Share Tech Mono',monospace;font-size:12px">08:58</td><td style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--railway-amber)">RX-0514</td><td>Kavya Nair</td><td>Dr. Nair</td><td>3 items</td><td>S. Kulkarni</td><td><span class="badge" style="background:rgba(244,162,97,0.15);color:var(--railway-amber)">Partial</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ INVENTORY ═══════════════════════ -->
+    <section class="content-section" id="section-inventory">
+      <div class="section-header">
+        <div class="section-title">Stock Inventory</div>
+        <div class="section-subtitle">142 medicines registered · 3 low stock · 7 expiring soon</div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><span>🔍</span> Search Inventory</div>
+        <div class="card-body" style="display:flex;gap:12px;flex-wrap:wrap">
+          <input class="form-control" placeholder="Search by name, batch, or category..." style="flex:3;min-width:200px">
+          <select class="form-control" style="flex:1;min-width:140px">
+            <option>All Categories</option>
+            <option>Emergency</option>
+            <option>Cardiac</option>
+            <option>Diabetic</option>
+            <option>Analgesics</option>
+            <option>Antibiotics</option>
+          </select>
+          <select class="form-control" style="flex:1;min-width:130px">
+            <option>All Stock Levels</option>
+            <option>Low Stock</option>
+            <option>Normal</option>
+          </select>
+          <button class="btn btn-primary" onclick="showToast('Add medicine form opened','info')">+ Add Medicine</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body" style="padding:0">
+          <table class="data-table">
+            <thead><tr><th>Medicine</th><th>Category</th><th>Batch</th><th>Stock</th><th>Stock Level</th><th>Expiry</th><th>Actions</th></tr></thead>
+            <tbody>
+              <tr class="stock-row-low">
+                <td><strong>Adrenaline 1mg/mL</strong><div style="font-size:11px;color:var(--railway-muted)">Injection 1mL</div></td>
+                <td>Emergency</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">B-2024-881</td>
+                <td style="font-family:'Share Tech Mono',monospace;color:var(--railway-red)">2 vials</td>
+                <td><div class="stock-bar-wrap"><div class="stock-bar" style="width:10%;background:var(--railway-red)"></div></div></td>
+                <td style="font-size:12px">Nov 2026</td>
+                <td style="white-space:nowrap">
+                  <button class="btn btn-secondary" style="font-size:11px;padding:3px 8px" onclick="showToast('Indent raised for Adrenaline','success')">Indent</button>
+                </td>
+              </tr>
+              <tr class="stock-row-warn">
+                <td><strong>Insulin Regular 40IU/mL</strong><div style="font-size:11px;color:var(--railway-muted)">Injection 10mL vial</div></td>
+                <td>Diabetic</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">B-2025-112</td>
+                <td style="font-family:'Share Tech Mono',monospace;color:var(--railway-amber)">8 vials</td>
+                <td><div class="stock-bar-wrap"><div class="stock-bar" style="width:35%;background:var(--railway-amber)"></div></div></td>
+                <td style="font-size:12px">Sep 2026</td>
+                <td><button class="btn btn-secondary" style="font-size:11px;padding:3px 8px" onclick="showToast('Indent raised for Insulin','success')">Indent</button></td>
+              </tr>
+              <tr class="stock-row-warn">
+                <td><strong>Normal Saline 0.9%</strong><div style="font-size:11px;color:var(--railway-muted)">IV Bag 500mL</div></td>
+                <td>IV Fluids</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">B-2025-207</td>
+                <td style="font-family:'Share Tech Mono',monospace;color:var(--railway-amber)">12 bags</td>
+                <td><div class="stock-bar-wrap"><div class="stock-bar" style="width:40%;background:var(--railway-amber)"></div></div></td>
+                <td style="font-size:12px">Dec 2026</td>
+                <td><button class="btn btn-secondary" style="font-size:11px;padding:3px 8px" onclick="showToast('Indent raised for Saline','success')">Indent</button></td>
+              </tr>
+              <tr>
+                <td><strong>Paracetamol 500mg</strong><div style="font-size:11px;color:var(--railway-muted)">Tablet Strip of 10</div></td>
+                <td>Analgesics</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">B-2025-401</td>
+                <td style="font-family:'Share Tech Mono',monospace;color:var(--railway-green)">480 strips</td>
+                <td><div class="stock-bar-wrap"><div class="stock-bar" style="width:80%;background:var(--railway-green)"></div></div></td>
+                <td style="font-size:12px">Jun 2027</td>
+                <td><button class="btn btn-secondary" style="font-size:11px;padding:3px 8px" onclick="showToast('Stock adjusted','success')">Adjust</button></td>
+              </tr>
+              <tr>
+                <td><strong>Amoxicillin 500mg</strong><div style="font-size:11px;color:var(--railway-muted)">Capsule Strip of 10</div></td>
+                <td>Antibiotics</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">B-2025-338</td>
+                <td style="font-family:'Share Tech Mono',monospace;color:var(--railway-green)">210 strips</td>
+                <td><div class="stock-bar-wrap"><div class="stock-bar" style="width:70%;background:var(--railway-green)"></div></div></td>
+                <td style="font-size:12px">Feb 2027</td>
+                <td><button class="btn btn-secondary" style="font-size:11px;padding:3px 8px" onclick="showToast('Stock adjusted','success')">Adjust</button></td>
+              </tr>
+              <tr>
+                <td><strong>Atenolol 50mg</strong><div style="font-size:11px;color:var(--railway-muted)">Tablet Strip of 10</div></td>
+                <td>Cardiac</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">B-2025-500</td>
+                <td style="font-family:'Share Tech Mono',monospace;color:var(--railway-green)">140 strips</td>
+                <td><div class="stock-bar-wrap"><div class="stock-bar" style="width:60%;background:var(--railway-blue)"></div></div></td>
+                <td style="font-size:12px">Aug 2026</td>
+                <td><button class="btn btn-secondary" style="font-size:11px;padding:3px 8px" onclick="showToast('Stock adjusted','success')">Adjust</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ PURCHASE ORDERS ═══════════════════════ -->
+    <section class="content-section" id="section-orders">
+      <div class="section-header">
+        <div class="section-title">Purchase Orders</div>
+        <div class="section-subtitle">Indents and procurement orders</div>
+      </div>
+      <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="openModal('new-order-modal')">+ New Purchase Order</button>
+        <button class="btn btn-secondary" onclick="showToast('Exporting orders...','info')">⬇️ Export</button>
+      </div>
+
+      <div class="po-card">
+        <div class="po-header">
+          <div><div class="po-id">PO-2026-0088</div><div class="po-supplier">Cipla Ltd — Mumbai Distribution</div></div>
+          <span class="badge badge-success">Delivered</span>
+        </div>
+        <div class="po-items">Items: Paracetamol 500mg × 50 strips, Amoxicillin 500mg × 30 strips, Omeprazole 20mg × 40 caps</div>
+        <div class="po-footer">
+          <span style="font-size:12px;color:var(--railway-muted)">Ordered: 10 Mar 2026 &nbsp;|&nbsp; Delivered: 14 Mar 2026</span>
+          <span class="po-amount">₹ 12,450</span>
+        </div>
+      </div>
+
+      <div class="po-card">
+        <div class="po-header">
+          <div><div class="po-id">PO-2026-0091</div><div class="po-supplier">Sun Pharma — Nagpur Depot</div></div>
+          <span class="badge badge-info">In Transit</span>
+        </div>
+        <div class="po-items">Items: Insulin Regular 10mL × 20 vials, Metformin 500mg × 60 strips, Glipizide 5mg × 30 strips</div>
+        <div class="po-footer">
+          <span style="font-size:12px;color:var(--railway-muted)">Ordered: 15 Mar 2026 &nbsp;|&nbsp; ETA: 18 Mar 2026</span>
+          <span class="po-amount">₹ 18,800</span>
+        </div>
+      </div>
+
+      <div class="po-card">
+        <div class="po-header">
+          <div><div class="po-id">PO-2026-0093</div><div class="po-supplier">B. Braun India — IV Fluids</div></div>
+          <span class="badge badge-warning" style="background:rgba(244,162,97,0.15);color:var(--railway-amber)">Pending Approval</span>
+        </div>
+        <div class="po-items">Items: Normal Saline 500mL × 50 bags, Ringer's Lactate 500mL × 30 bags, Dextrose 5% × 20 bags</div>
+        <div class="po-footer">
+          <span style="font-size:12px;color:var(--railway-muted)">Raised: 17 Mar 2026 &nbsp;|&nbsp; Awaiting CMO approval</span>
+          <span class="po-amount">₹ 9,200</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ SUPPLIERS ═══════════════════════ -->
+    <section class="content-section" id="section-suppliers">
+      <div class="section-header">
+        <div class="section-title">Suppliers</div>
+        <div class="section-subtitle">Approved pharmaceutical vendors on record</div>
+      </div>
+      <div class="card">
+        <div class="card-body" style="padding:0">
+          <table class="data-table">
+            <thead><tr><th>Supplier</th><th>Category</th><th>Contact</th><th>Lead Time</th><th>Rating</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Cipla Ltd</strong><div style="font-size:11px;color:var(--railway-muted)">Mumbai Distribution Centre</div></td>
+                <td>General, Antibiotics</td>
+                <td style="font-size:12px">022-2482 8888</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">3–4 days</td>
+                <td><span style="color:var(--railway-amber)">★★★★★</span></td>
+                <td><span class="badge badge-success">Active</span></td>
+              </tr>
+              <tr>
+                <td><strong>Sun Pharma</strong><div style="font-size:11px;color:var(--railway-muted)">Nagpur Regional Depot</div></td>
+                <td>Diabetic, Cardiac</td>
+                <td style="font-size:12px">0712-6601200</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">2–3 days</td>
+                <td><span style="color:var(--railway-amber)">★★★★☆</span></td>
+                <td><span class="badge badge-success">Active</span></td>
+              </tr>
+              <tr>
+                <td><strong>B. Braun India</strong><div style="font-size:11px;color:var(--railway-muted)">IV Fluids &amp; Injectables</div></td>
+                <td>IV Fluids, Injectables</td>
+                <td style="font-size:12px">1800-103-3343</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">4–5 days</td>
+                <td><span style="color:var(--railway-amber)">★★★★☆</span></td>
+                <td><span class="badge badge-success">Active</span></td>
+              </tr>
+              <tr>
+                <td><strong>Pfizer India</strong><div style="font-size:11px;color:var(--railway-muted)">Emergency &amp; Cardiac Drugs</div></td>
+                <td>Emergency, Cardiac</td>
+                <td style="font-size:12px">1800-200-5002</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">5–7 days</td>
+                <td><span style="color:var(--railway-amber)">★★★☆☆</span></td>
+                <td><span class="badge badge-success">Active</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ CONSUMPTION REPORT ═══════════════════════ -->
+    <section class="content-section" id="section-consumption">
+      <div class="section-header">
+        <div class="section-title">Consumption Report</div>
+        <div class="section-subtitle">Medicine usage analytics — March 2026</div>
+      </div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header"><span>📊</span> Daily Dispenses — This Month</div>
+        <div class="card-body"><canvas id="dailyDispenseChart" height="90"></canvas></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card">
+          <div class="card-header"><span>💊</span> Top 5 Dispensed Medicines</div>
+          <div class="card-body"><canvas id="topMedChart" height="160"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span>🗂️</span> By Category</div>
+          <div class="card-body"><canvas id="catChart" height="160"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ EXPIRY TRACKER ═══════════════════════ -->
+    <section class="content-section" id="section-expiry">
+      <div class="section-header">
+        <div class="section-title">Expiry Tracker</div>
+        <div class="section-subtitle">Medicines expiring within 90 days</div>
+      </div>
+      <div class="card">
+        <div class="card-body" style="padding:0">
+          <table class="data-table">
+            <thead><tr><th>Medicine</th><th>Batch</th><th>Qty Remaining</th><th>Expiry Date</th><th>Days Left</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr class="stock-row-low">
+                <td>Salbutamol Inhaler 100mcg</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">B-2024-441</td>
+                <td style="font-family:'Share Tech Mono',monospace">4 pcs</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">25 Mar 2026</td>
+                <td><span class="badge badge-danger">8 days</span></td>
+                <td><button class="btn btn-secondary" style="font-size:11px;padding:3px 8px" onclick="showToast('Marked for return/disposal','success')">Mark Return</button></td>
+              </tr>
+              <tr class="stock-row-warn">
+                <td>Diazepam 5mg Tabs</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">B-2024-390</td>
+                <td style="font-family:'Share Tech Mono',monospace">12 strips</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">10 Apr 2026</td>
+                <td><span class="badge" style="background:rgba(244,162,97,0.15);color:var(--railway-amber)">24 days</span></td>
+                <td><button class="btn btn-secondary" style="font-size:11px;padding:3px 8px" onclick="showToast('Expedited use flag set','success')">Prioritize Use</button></td>
+              </tr>
+              <tr class="stock-row-warn">
+                <td>Morphine Sulphate 10mg/mL</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">B-2024-218</td>
+                <td style="font-family:'Share Tech Mono',monospace">3 vials</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">15 Apr 2026</td>
+                <td><span class="badge" style="background:rgba(244,162,97,0.15);color:var(--railway-amber)">29 days</span></td>
+                <td><button class="btn btn-secondary" style="font-size:11px;padding:3px 8px" onclick="showToast('CMO notified for review','success')">Notify CMO</button></td>
+              </tr>
+              <tr>
+                <td>Hydroxychloroquine 400mg</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">B-2024-501</td>
+                <td style="font-family:'Share Tech Mono',monospace">30 strips</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">30 May 2026</td>
+                <td><span class="badge badge-info">74 days</span></td>
+                <td><button class="btn btn-secondary" style="font-size:11px;padding:3px 8px" onclick="showToast('Transfer request sent','success')">Transfer</button></td>
+              </tr>
+              <tr>
+                <td>Dexamethasone 4mg/mL</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">B-2024-620</td>
+                <td style="font-family:'Share Tech Mono',monospace">6 vials</td>
+                <td style="font-family:'Share Tech Mono',monospace;font-size:12px">05 Jun 2026</td>
+                <td><span class="badge badge-info">80 days</span></td>
+                <td><button class="btn btn-secondary" style="font-size:11px;padding:3px 8px" onclick="showToast('Transfer request sent','success')">Transfer</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- New Purchase Order Modal -->
+<div class="modal-overlay" id="modal-new-order-modal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><span>🛒 New Purchase Order</span><button class="modal-close" onclick="closeModal('new-order-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Supplier</label>
+        <select class="form-control"><option>Cipla Ltd</option><option>Sun Pharma</option><option>B. Braun India</option><option>Pfizer India</option></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Medicine Name</label><input class="form-control" placeholder="e.g. Paracetamol 500mg"></div>
+        <div class="form-group"><label class="form-label">Quantity</label><input class="form-control" placeholder="e.g. 50 strips"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Priority</label>
+        <select class="form-control"><option>Normal</option><option>Urgent</option><option>Emergency</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Reason / Remarks</label><textarea class="form-control" rows="2" placeholder="Reason for order..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="showToast('Purchase order submitted for approval','success');closeModal('new-order-modal')">📤 Submit Order</button>
+      <button class="btn btn-secondary" onclick="closeModal('new-order-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastContainer"></div>
+<script src="js/app.js"></script>
+<script>
+  // ── Charts ──
+  let chartsInit = false;
+  function initCharts() {
+    if (chartsInit) return;
+    chartsInit = true;
+
+    // Consumption chart (dashboard)
+    const cCtx = document.getElementById('consumptionChart');
+    if (cCtx) {
+      new Chart(cCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Paracetamol', 'Amoxicillin', 'Metformin', 'Atenolol', 'Omeprazole', 'Cetirizine'],
+          datasets: [{
+            label: 'Units Dispensed',
+            data: [248, 142, 118, 96, 84, 76],
+            backgroundColor: ['rgba(76,201,240,0.7)','rgba(46,196,182,0.7)','rgba(244,162,97,0.7)','rgba(76,201,240,0.5)','rgba(46,196,182,0.5)','rgba(114,9,183,0.5)'],
+            borderRadius: 5
+          }]
+        },
+        options: {
+          responsive: true, indexAxis: 'y',
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#6b7a99' } },
+            y: { grid: { display: false }, ticks: { color: '#a0aab8', font: { size: 11 } } }
+          }
+        }
+      });
+    }
+  }
+
+  function initConsumptionCharts() {
+    const d = document.getElementById('dailyDispenseChart');
+    if (d && !d.chartInstance) {
+      const labels = Array.from({length:17}, (_,i) => `Mar ${i+1}`);
+      const data   = [22,18,31,28,24,35,40,38,42,36,44,38,41,48,50,44,48];
+      d.chartInstance = new Chart(d, {
+        type: 'line',
+        data: {
+          labels, datasets: [{
+            label: 'Dispenses', data,
+            borderColor: '#4cc9f0', backgroundColor: 'rgba(76,201,240,0.1)',
+            tension: 0.4, fill: true, pointRadius: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#6b7a99', font: {size:10} } },
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#6b7a99' } }
+          }
+        }
+      });
+    }
+
+    const t = document.getElementById('topMedChart');
+    if (t && !t.chartInstance) {
+      t.chartInstance = new Chart(t, {
+        type: 'bar',
+        data: {
+          labels: ['Paracetamol','Amoxicillin','Metformin','Atenolol','Omeprazole'],
+          datasets: [{
+            data: [248,142,118,96,84],
+            backgroundColor: 'rgba(76,201,240,0.6)', borderRadius: 4
+          }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#6b7a99', font:{size:10} } },
+            y: { grid: { display: false }, ticks: { color: '#a0aab8', font:{size:10} } }
+          }
+        }
+      });
+    }
+
+    const c = document.getElementById('catChart');
+    if (c && !c.chartInstance) {
+      c.chartInstance = new Chart(c, {
+        type: 'doughnut',
+        data: {
+          labels: ['Analgesics','Antibiotics','Cardiac','Diabetic','GI','Others'],
+          datasets: [{
+            data: [28, 22, 18, 15, 10, 7],
+            backgroundColor: ['#4cc9f0','#2ec4b6','#e63946','#f4a261','#7209b7','#6b7a99'],
+            borderColor: '#0a0e1a', borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true, cutout: '60%',
+          plugins: { legend: { position: 'right', labels: { color: '#a0aab8', font: {size:10}, boxWidth: 10 } } }
+        }
+      });
+    }
+  }
+
+  // ── Actions ──
+  function dispenseItem(name) {
+    showToast(`✅ Medicines dispensed for ${name}`, 'success', 4000);
+  }
+  function loadPrescription() {
+    const id = document.getElementById('dispRxId').value.trim();
+    if (!id) { showToast('Enter a Prescription ID','warning'); return; }
+    document.getElementById('prescriptionDetails').style.display = 'block';
+    showToast(`Prescription ${id} loaded`, 'info');
+  }
+  function finalizeDispense() {
+    showToast('✅ Dispense completed. Stock updated.', 'success', 4000);
+    document.getElementById('prescriptionDetails').style.display = 'none';
+    document.getElementById('dispRxId').value = '';
+    document.getElementById('dispPatId').value = '';
+  }
+
+  // ── Section Navigation ──
+  function showSection(name) {
+    document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const sec = document.getElementById('section-' + name);
+    if (sec) sec.classList.add('active');
+    const titles = {
+      dashboard:'Dashboard', queue:'Prescription Queue', dispense:'Dispense Medicine',
+      history:'Dispense History', inventory:'Stock Inventory', orders:'Purchase Orders',
+      suppliers:'Suppliers', consumption:'Consumption Report', expiry:'Expiry Tracker'
+    };
+    document.getElementById('topbarTitle').innerHTML = `Pharmacy <span>${titles[name]||name}</span>`;
+    event.currentTarget.classList.add('active');
+    if (name === 'dashboard') initCharts();
+    if (name === 'consumption') initConsumptionCharts();
+  }
+
+  // ── Init ──
+  window.addEventListener('DOMContentLoaded', () => {
+    startClock();
+    initCharts();
+  });
+</script>
+</body>
+</html>
